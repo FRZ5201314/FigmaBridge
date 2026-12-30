@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+.env*
+*.figdesign.json
+*.figdelta.json
+*.figma2unity.json
+bridge.json
+bridge-token
+.DS_Store
+!examples/*.figdesign.json

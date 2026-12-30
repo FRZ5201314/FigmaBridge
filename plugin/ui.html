@@ -1,0 +1,2601 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas:#f3f5f7; --surface:#fff; --ink:#20282e; --quiet:#606d79; --line:#dce1e6;
+      --soft:#f3f6f8; --teal:#087d72; --accent:#087268; --tint:#e4f5f0; --alert:#b43b2c;
+      font: 12px/1.45 Inter, "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    }
+    :root.figma-dark {
+      color-scheme:dark;
+      --canvas:#1c2024; --surface:#252a2f; --ink:#f0f3f5; --quiet:#b0bbc3; --line:#3b434a;
+      --soft:#30373e; --teal:#0c8478; --accent:#6aded0; --tint:#193e3b; --alert:#ff9b88;
+    }
+    * { box-sizing:border-box }
+    [hidden], :empty:is(#status,#bridgeLog,#accessNote,#copyNotice,#pageCode,#identityHelp,#selectionType) { display:none!important }
+    html,body { height:100%; margin:0 }
+    body { display:flex; flex-direction:column; color:var(--ink); background:var(--canvas) }
+    button,select,input,textarea { font:inherit; color:inherit; border:1px solid var(--line); border-radius:7px; background:var(--surface) }
+    button { white-space:nowrap; font-weight:550; cursor:pointer; padding:0 10px; min-height:28px }
+    button:hover:not(:disabled),select:hover:not(:disabled) { background:var(--soft); border-color:var(--quiet) }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+    button:active:not(:disabled) { transform:translateY(1px) }
+    button:disabled, input:disabled,select:disabled { cursor:default; opacity:.5 }
+    select,input:not([type=checkbox]),textarea { width:100%; min-width:0; height:32px; padding:0 8px }
+    select { text-overflow:ellipsis; cursor:pointer; padding-right:1px }
+    button.primary { background:var(--teal); color:#fff; border-color:transparent }
+    button.primary:hover:not(:disabled) { background:#08685f; border-color:transparent }
+    button.primary:disabled { background:var(--soft); color:var(--quiet); opacity:.85 }
+    button.flat { border-color:transparent; background:var(--soft); font-size:11px; min-height:25px; padding:0 8px }
+    .muted,.small { color:var(--quiet) }
+    .small { font-size:11px; line-height:16px }
+    .grow { flex:1; min-width:0 }
+    .clip, .grow, #bridgeSummary { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .header,.id-row,.bridge-row,.bridge-actions,.row,summary { display:flex; gap:7px; align-items:center }
+    .header { padding:12px 16px; background:var(--surface); border-bottom:1px solid var(--line) }
+    .mark { width:29px; height:29px; flex:none; border-radius:8px; background:var(--teal); padding:4px }
+    h1 { font-size:16px; font-weight:680; letter-spacing:-.45px; margin:0 2px }
+    h2 { font-size:12px; margin:0; font-weight:650 }
+    .header button { min-height:26px }
+    .dot { flex:none; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--quiet) }
+    .connected { background:#19aa83; box-shadow:0 0 0 3px var(--tint) }
+    .error { background:var(--alert) }
+    #compactState { font-size:11px; font-weight:500; color:var(--quiet) }
+    main { min-height:0; flex:1; overflow:auto; padding:12px 14px; scrollbar-width:thin }
+    section { background:var(--surface); border:1px solid var(--line); border-radius:11px; padding:12px 14px; margin:0 0 10px }
+    main>section:last-child { margin:0 }
+    .caption { font-size:10px; font-weight:650; letter-spacing:.8px; text-transform:uppercase; color:var(--quiet) }
+    #current { font-size:14px; font-weight:650 }
+    #pageCode { color:var(--accent); font:11px/17px Consolas,monospace; letter-spacing:.15px }
+    #copyPage { background:var(--tint); color:var(--accent); border-color:transparent }
+    #copyPage:hover { border-color:var(--accent) }
+    #selection { font-weight:550; font-size:12px }
+    #inspect { background:var(--tint); color:var(--accent) }
+    #inspection,#sliceReport,#multiReport { min-height:0; flex:1; display:flex; flex-direction:column }
+    #multiTitle { font-size:14px; text-align:center }
+    #multiMode { margin:11px 0 7px }
+    #multiNumbers { display:grid; grid-template-columns:1fr 1fr 1.55fr; gap:7px }
+    #multiNumbers div { background:var(--soft); border-radius:7px; padding:7px 10px }
+    #multiNumbers strong { display:block; font-size:15px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+    #multiNumbers div:last-child { background:var(--tint); color:var(--accent) }
+    #multiSummary { margin:7px 0 }
+    #multiReport progress { display:block; margin:0 }
+    #multiList { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; background:var(--surface); padding:0 15px }
+    .multi-row { padding:10px 0; border-bottom:1px solid var(--line); gap:10px }
+    .multi-row .small { margin-top:3px }
+    .multi-name { display:block; font-weight:600 }
+    .multi-id { max-width:36%; color:var(--quiet); font:11px Consolas,monospace }
+    .multi-amount { flex:none; color:var(--accent); font-variant-numeric:tabular-nums; font-weight:600 }
+    .multi-skip,#multiStatus[data-error=true] { color:var(--alert) }
+    #multiFoot { padding:11px 15px; background:var(--surface); border-top:1px solid var(--line) }
+    #multiPager { justify-content:space-between; margin-bottom:9px }
+    #multiStatus { margin-bottom:4px; font-weight:600 }
+    #showSlices,#showFonts,.slice-button { background:var(--tint); color:var(--accent) }
+    #sliceTitle { font-weight:650; font-size:14px; text-align:center }
+    #sliceRoot { font-weight:600; margin-top:11px }
+    #sliceSummary { margin:3px 0 }
+    #sliceList { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; padding:0 15px; background:var(--surface) }
+    .slice-entry { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line) }
+    .slice-rank { width:16px; color:var(--quiet); text-align:center; font-variant-numeric:tabular-nums }
+    .slice-info { flex:1; min-width:0 }
+    .slice-name { font-size:12px; font-weight:600 }
+    .slice-path { display:flex; align-items:center; gap:4px; margin:2px 0; min-width:0; white-space:nowrap }
+    .slice-path .clip { min-width:0 }
+    .slice-path .short { flex:none; max-width:20% }
+    .slice-peer { flex:none; padding:0 5px; border-radius:4px; background:var(--tint); color:var(--accent) }
+    .slice-bytes { font-weight:600; font-variant-numeric:tabular-nums }
+    .slice-track { height:4px; border-radius:4px; background:var(--soft); margin-top:5px; overflow:hidden }
+    .slice-fill { height:100%; min-width:2px; background:var(--accent); border-radius:4px }
+    .slice-actions { display:flex; flex-direction:column; gap:5px }
+    .slice-button { min-width:52px; padding:0 8px; border-color:transparent; font-size:11px }
+    .slice-entry[aria-current=true] .slice-button { border-color:var(--accent) }
+    .slice-entry[aria-current=true] .slice-name { color:var(--accent) }
+    #sliceFoot,#fontFoot { padding:11px 15px; background:var(--surface); border-top:1px solid var(--line) }
+    #fontPager { margin-top:8px; justify-content:space-between }
+    #fontModes { margin-top:9px; display:flex; gap:5px }
+    #fontModes button { flex:1; border-color:transparent; color:var(--quiet) }
+    #fontModes button[aria-pressed=true] { background:var(--tint); color:var(--accent); border-color:var(--accent) }
+    #fontScope { margin-top:7px; color:var(--accent); font-weight:600 }
+    .font-group { display:flex; width:100%; align-items:center; gap:10px; text-align:left; padding:10px 7px; border-color:transparent }
+    .font-group .clip { display:block }
+    .font-group strong { color:var(--accent); font-variant-numeric:tabular-nums }
+    .font-group-row { padding:2px 0; border-bottom:1px solid var(--line) }
+    #previewFonts { margin:4px 0 }
+    #fontSummary { flex:1; min-width:0 }
+    #fontSummary[data-warning=true],.font-issue { color:var(--alert); font-weight:600 }
+    .font-issue { flex:none }
+    .font-rank { min-width:30px; text-align:right; color:var(--quiet); font-variant-numeric:tabular-nums }
+    .detail-entry { display:grid; grid-template-columns:30px minmax(0,1fr) auto }
+    .detail-entry .slice-actions { grid-area:1/3 }
+    .detail-toggle { min-height:23px; padding:0 6px; color:var(--accent); background:var(--tint); border:0; font-size:11px }
+    .detail-toggle::after { content:" ▾" }
+    .detail-toggle[aria-expanded=true]::after { content:" ▴" }
+    .detail-panel { grid-column:1/-1; grid-row:2; min-width:0; background:var(--soft); padding:9px 11px; border-radius:7px }
+    .detail-row { margin:5px 0; border-top:1px solid var(--line); padding-top:5px; overflow-wrap:anywhere }
+    .detail-row > .small { flex:none }
+    .slice-info > .detail-toggle { margin-top:5px }
+    #imageCounts { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px }
+    #imageCounts button { background:var(--soft); padding:5px 8px; text-align:left; border-radius:6px; border-color:transparent }
+    #imageCounts button:disabled { opacity:.8 }
+    #imageCounts button:hover:enabled { border-color:var(--accent) }
+    #imageCounts button[aria-pressed=true] { background:var(--tint); border-color:var(--accent); color:var(--accent) }
+    #imageCounts strong { display:block; color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums }
+    #imageCounts [data-warning=true] strong { color:var(--alert) }
+    #imageScope { margin-top:7px }
+    #imageMatchCount,.image-match { color:var(--accent); font-weight:600 }
+    .image-issue { margin-top:3px; align-items:baseline }
+    .image-issue b { flex:none; color:var(--ink) }
+    .image-state { padding:24px 6px; text-align:center; overflow-wrap:anywhere }
+    #showImages { color:var(--accent); background:var(--tint) }
+    #sliceStatus { flex:1; min-width:0 }
+    #sliceStatus[data-error=true] { color:var(--alert) }
+    .inspect-head { padding:12px 15px; background:var(--surface); border-bottom:1px solid var(--line) }
+    #inspectName { font-weight:650; font-size:14px; text-align:center }
+    #inspectSummary { margin:10px 0 0; overflow-wrap:anywhere }
+    #inspectBatches { display:flex; align-items:center; gap:6px; margin-top:9px }
+    #inspectBatches .small { flex:1; text-align:center; font-variant-numeric:tabular-nums }
+    #inspectTabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin:10px 0 }
+    #inspectTabs button { min-height:34px; padding:0 3px; font-size:11px; border-color:transparent; color:var(--quiet) }
+    #inspectTabs button[aria-pressed=true] { background:var(--tint); color:var(--accent); border-color:var(--accent) }
+    #inspectTabs button.attention,#inspectSummary.attention { color:var(--alert) }
+    #inspectRows { min-height:0; flex:1; overflow:auto; padding:12px 15px; scrollbar-width:thin }
+    #inspectRows article { background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:10px 12px; margin-bottom:8px }
+    #inspectRows article:last-child { margin-bottom:0 }
+    #inspectRows strong { font-size:13px; font-weight:600; white-space:pre-wrap; overflow-wrap:anywhere }
+    #inspectRows .small { margin-top:5px; overflow-wrap:anywhere }
+    #inspectRows .swatch { width:14px; height:14px; flex:none; border-radius:4px; border:1px solid var(--line) }
+    #inspectRows .value { color:var(--accent); font-size:12px; font-weight:600; overflow-wrap:anywhere }
+    #inspectRows .mode-toggle { margin-left:auto; flex:none; color:var(--accent) }
+    #inspectRows .mode-list { border-top:1px solid var(--line); padding-top:8px; margin-top:9px }
+    #inspectRows .mode-list .small { margin-top:0 }
+    #inspectRows .mode-item { margin-top:7px; padding:8px; border-radius:6px; background:var(--soft); overflow-wrap:anywhere }
+    #inspectRows .mode-item.current { background:var(--tint) }
+    #inspectRows .mode-item .value { margin-left:auto; max-width:64%; text-align:right }
+    #inspectRows .mode-item .small { padding-top:4px }
+    #inspectRows .problem { color:var(--alert) }
+    #inspectRows .empty { padding:30px 12px; text-align:center; color:var(--quiet) }
+    #inspectPager { justify-content:center; padding:9px; background:var(--surface); border-top:1px solid var(--line) }
+    #inspectPage { font-variant-numeric:tabular-nums; margin:0 8px }
+    #selectionType { font:10px/18px Consolas,monospace; color:var(--accent); background:var(--tint); padding:0 6px; border-radius:4px }
+    .split { border-top:1px solid var(--line); margin-top:9px; padding-top:9px }
+    summary { cursor:pointer; font-weight:600; list-style:none; min-height:23px }
+    summary::-webkit-details-marker { display:none }
+    summary::after { content:""; width:6px; height:6px; border:solid var(--quiet); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:0 3px 3px auto; flex:none }
+    details[open]>summary::after { transform:rotate(225deg); margin-bottom:-2px }
+    #library { margin-top:6px }
+    #library summary { color:var(--quiet); font-size:11px }
+    #pages { max-height:140px; overflow:auto; scrollbar-width:thin; padding:4px 0; margin-bottom:6px }
+    #pages label { display:flex; align-items:center; gap:6px; padding:3px 0 }
+    #pages button { font-size:11px; min-height:22px }
+    input[type=checkbox] { accent-color:var(--teal); cursor:pointer }
+    #identityHelp,#accessNote,#copyNotice,#warning,#bridgeLog,.bridge-body { margin-top:7px; overflow-wrap:anywhere }
+    #copyNotice { color:var(--accent) }
+    #warning,#accessNote { color:var(--alert) }
+    #review { border-color:var(--accent) }
+    #changes { max-height:198px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:9px;
+      background:var(--soft); border-radius:6px; font:12px/1.55 Consolas,"Microsoft YaHei UI",monospace }
+    #review .row { margin-top:9px; justify-content:flex-end }
+    #fallback,#sliceFallback { font:11px monospace; resize:none; margin-top:4px }
+    #sliceFallback { margin-top:8px; padding:7px 8px; white-space:pre }
+    #bridgePort { width:80px; flex:none }
+    .bridge-actions { margin:7px 0 }
+    .bridge-actions button { flex:1 }
+    #bridgeSummary { margin-left:4px; font-weight:400 }
+    .permissions { display:grid; gap:8px; margin-top:9px; padding-top:10px; border-top:1px solid var(--line) }
+    .permissions label { display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center; cursor:pointer }
+    .permissions input { appearance:none; width:30px; height:17px; border:0; border-radius:12px; margin:0; background:#89949c; padding:2px }
+    .permissions input::before { content:""; display:block; background:#fff; width:13px; height:13px; border-radius:50%; transition:transform .15s }
+    .permissions input:checked { background:var(--teal) }
+    .permissions input:checked::before { transform:translateX(13px) }
+    .metadata { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; column-gap:8px }
+    .metadata label { flex-direction:row; gap:5px }
+    .metadata input { width:14px; height:14px; appearance:auto; padding:0; border-radius:3px }
+    .metadata input::before { display:none }
+    .metadata .small { flex-basis:100% }
+    .form { display:grid; grid-template-columns:minmax(0,1fr) 96px; gap:9px 12px; margin-top:8px }
+    .field { display:grid; min-width:0; gap:4px }
+    .field>span { color:var(--quiet); font-size:11px }
+    .wide { grid-column:1/-1 }
+    #format { font:11px Consolas,monospace; color:var(--quiet) }
+    .footer { padding:10px 15px 13px; background:var(--surface); border-top:1px solid var(--line) }
+    #previewExport { min-height:36px; min-width:104px; color:var(--accent); font-size:12px }
+    #previewExport:hover:not(:disabled),#previewOptions button { color:var(--accent); background:var(--tint); border-color:transparent }
+    #previewOptions button:hover { border-color:var(--accent) }
+    #exportPreview { margin-bottom:10px; font-variant-numeric:tabular-nums }
+    #previewSummary { font-weight:600; overflow-wrap:anywhere }
+    #previewSummary[data-error="true"] { color:var(--alert) }
+    #closePreview { height:22px; min-height:22px; padding:0 6px; font-size:15px; line-height:1 }
+    #previewSizes,#previewOptions { margin:3px 0; flex-wrap:wrap; gap:3px 8px }
+    #previewVolume { font-size:13px; font-weight:650; color:var(--accent) }
+    #exportPreview:not([hidden]) ~ :is(#status,#deliveryStats,#slowest) { display:none }
+    #export,#cancelExport { width:100%; min-height:36px; font-size:13px }
+    #cancelExport { color:var(--alert); border-color:var(--alert) }
+    #exportStats { color:var(--quiet); margin:0 0 5px; font-variant-numeric:tabular-nums }
+    #deliveryStats { display:flex; align-items:baseline; gap:3px 9px; flex-wrap:wrap; margin:0 0 8px; font-variant-numeric:tabular-nums }
+    #deliveryVolume { font-size:12px; color:var(--accent) }
+    #deliveryLimit:empty { display:none }
+    #deliveryPng { margin-left:auto }
+    #slowest { padding:6px 9px; border-radius:7px; margin-bottom:8px; background:var(--tint); font-size:11px }
+    #slowTime { color:var(--accent); font-variant-numeric:tabular-nums }
+    #slowTime,#slowKind { white-space:nowrap }
+    #slowName { font-weight:600 }
+    #slowId { max-width:24%; color:var(--quiet) }
+    #slowPath { margin-top:2px }
+    #slowControls { margin-top:6px }
+    #slowControls button { min-height:24px; padding:0 8px; color:var(--accent) }
+    #slowControls button[aria-current="true"] { border-color:var(--accent) }
+    #slowRestore { margin-left:auto }
+    #slowNotice:not(:empty) { margin-top:4px }
+    #slowNotice[data-error="true"] { color:var(--alert) }
+    #status { overflow:auto; max-height:48px; overflow-wrap:anywhere; margin:0 0 7px; font-size:11px }
+    #status[data-cleanup] { color:var(--alert); font-weight:600 }
+    progress { width:100%; height:5px; margin-bottom:6px; accent-color:var(--teal) }
+    .mini main { padding:0; overflow:auto }
+    .mini section { border:none; margin:0; border-radius:0; min-height:100%; padding:10px 12px }
+    .mini .expanded,.mini section:not(#index),.mini .footer,.mini #language,.mini .mark,.mini h1 { display:none }
+    .mini .header { padding:6px 12px 0; border:0 }
+    .mini #current { font-size:12px }
+    .mini #copyPage { min-height:25px; font-size:11px }
+    .mini #pageCode { margin-top:4px }
+    .mini #copyNotice { margin:1px 0 0 }
+    .mini #mini { min-height:23px }
+    #miniHelp { display:none }
+    body:not(.mini) #compactAccess { display:none }
+    #compactAccess { color:var(--accent); font-weight:650; font-size:11px }
+    /* 迷你窗复用同一组进度和取消控件。压缩页面卡片，保留复制和授权提示。 */
+    .mini #home[data-export] #index { padding:4px 12px }
+    .mini #home[data-export] #pageCode { margin:0; line-height:15px }
+    .mini #home[data-export] #index:has(#copyNotice:not(:empty)) #pageCode { display:none }
+    .mini #home[data-export] + .footer {
+      display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+      column-gap:8px; padding:4px 12px 5px; position:relative
+    }
+    .mini #actions #export { display:none }
+    .mini #status,.mini #exportStats { grid-column:1; margin:0; line-height:15px }
+    .mini #home[data-export="active"] + .footer #status,.mini #exportStats {
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis
+    }
+    .mini #cancelExport { grid-area:1/2/3/3; font-size:11px; min-height:26px; padding:0 8px }
+    .mini #progress { position:absolute; inset:-1px 0 auto; margin:0; height:3px }
+    .mini #home[data-export="result"] + .footer #status { grid-column:1/-1; max-height:30px }
+    .mini #actions:has(#deliveryStats:not([hidden])) #status { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .mini #deliveryStats { grid-column:1/-1; flex-wrap:nowrap; margin:0; line-height:15px }
+    .mini #deliveryLimit:not(:empty) ~ #deliveryPng { display:none }
+    /* 迷你窗首行保留交付状态和体积，第二行给原稿名称和 ID。展开后可核对来源。 */
+    .mini #slowest { grid-column:1/-1; grid-row:2; min-width:0; padding:0; margin:0; line-height:15px; background:none }
+    .mini #slowest .row { gap:5px }
+    .mini #slowId { max-width:20% }
+    .mini #home[data-export="result"] + #actions:has(#slowest:not([hidden])) #status {
+      grid-column:1; grid-row:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis
+    }
+    .mini #actions:has(#slowest:not([hidden])) #deliveryStats { grid-column:2; grid-row:1 }
+    .mini #actions:has(#slowest:not([hidden])) :is(#deliveryLimit,#deliveryPng) { display:none }
+    /* 标准面板在折叠连接设置后完整展示所有导出选项，迷你窗尺寸不变。 */
+    @media (min-height:660px) and (max-height:720px) {
+      body:not(.mini) main { padding:8px 14px }
+      section { padding-block:9px; margin-bottom:8px }
+      .permissions,.split { margin-top:6px; padding-top:6px }
+      .permissions { row-gap:5px }
+      .form { row-gap:7px }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none!important } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 18V8l6-3 6 3v10l-6 3z" opacity=".72"/><path d="m10 6 6-3 6 3v10l-6 3-6-3z"/><path d="m2 8 6 3 6-3m-6 3v10m2-15 6 3 6-3m-6 3v10"/>
+    </svg>
+    <h1>FigmaBridge</h1>
+    <span class="dot" id="compactDot"></span>
+    <span id="compactState" class="clip"></span>
+    <span id="compactAccess" class="clip"></span>
+    <span class="grow"></span>
+    <button id="language" class="flat" type="button">中文</button>
+    <button id="mini" class="flat" hidden>Mini window</button>
+  </header>
+  <aside id="multiReport" aria-labelledby="multiTitle" hidden>
+    <div class="inspect-head">
+      <div class="row">
+        <button id="multiBack" class="flat" type="button"></button>
+        <h2 id="multiTitle" class="grow"></h2>
+        <button id="multiAction" type="button"></button>
+      </div>
+      <div id="multiMode" class="small"></div>
+      <div id="multiNumbers">
+        <div><span class="small" id="multiOkLabel"></span><strong id="multiOk"></strong></div>
+        <div><span class="small" id="multiSkipLabel"></span><strong id="multiSkip"></strong></div>
+        <div><span class="small" id="multiSizeLabel"></span><strong id="multiSize"></strong></div>
+      </div>
+      <div id="multiSummary" class="small"></div>
+      <progress id="multiProgress" aria-labelledby="multiStatus"></progress>
+    </div>
+    <div id="multiList" role="list" tabindex="0"></div>
+    <div id="multiFoot">
+      <div id="multiPager" class="row" hidden>
+        <button id="multiPrev" type="button" aria-controls="multiList"></button>
+        <span id="multiPage"></span>
+        <button id="multiNext" type="button" aria-controls="multiList"></button>
+      </div>
+      <div id="multiStatus" role="status"></div>
+      <div id="multiNote" class="small"></div>
+    </div>
+  </aside>
+  <aside id="sliceReport" hidden>
+    <div class="inspect-head">
+      <div class="row">
+        <button id="sliceBack" type="button" class="flat"></button>
+        <h2 id="sliceTitle" class="grow"></h2>
+        <button id="sliceRefresh" type="button" class="flat"></button>
+      </div>
+      <div id="sliceRoot" class="clip"></div>
+      <div id="sliceSummary" class="small" role="status"></div>
+      <div id="imageCounts" role="group" hidden></div>
+      <div id="imageScope" class="row" hidden>
+        <span id="imageMatchCount" class="grow" role="status"></span>
+        <button id="clearImageFilter" class="flat" type="button" aria-controls="sliceList"></button>
+      </div>
+      <div id="fontModes" hidden>
+        <button id="fontAll" type="button" class="flat" aria-controls="sliceList"></button>
+        <button id="fontGroups" type="button" class="flat" aria-controls="sliceList"></button>
+      </div>
+      <div id="fontScope" class="row" role="status" hidden>
+        <bdi id="fontFilterName" class="grow"></bdi>
+        <span id="fontMatchCount"></span>
+      </div>
+    </div>
+    <div id="sliceList" tabindex="0" role="list"></div>
+    <div id="sliceFoot">
+      <div class="row">
+        <div class="small" id="sliceStatus" role="status"></div>
+        <button id="restoreView" type="button" disabled></button>
+      </div>
+      <textarea id="sliceFallback" hidden readonly aria-labelledby="sliceStatus"></textarea>
+    </div>
+    <div id="fontFoot" hidden>
+      <div id="fontNote" class="small"></div>
+      <div id="fontPager" class="row" hidden>
+        <button id="fontPrev" type="button"></button>
+        <span id="fontPage" class="small" role="status"></span>
+        <button id="fontNext" type="button"></button>
+      </div>
+    </div>
+  </aside>
+  <aside id="inspection" hidden>
+    <div class="inspect-head">
+      <div class="row">
+        <button id="inspectBack" class="flat" type="button"></button>
+        <div id="inspectName" class="grow"></div>
+        <button id="inspectRefresh" class="flat" type="button"></button>
+      </div>
+      <div id="inspectSummary" class="small" role="status"></div>
+      <div id="inspectBatches" hidden>
+        <button id="batchEarlier" class="flat" type="button"></button>
+        <span id="batchRange" class="small"></span>
+        <button id="batchLater" class="flat" type="button"></button>
+      </div>
+      <div id="inspectControls" hidden>
+        <div id="inspectTabs" role="group"></div>
+        <input id="inspectFilter" type="search" autocomplete="off">
+      </div>
+    </div>
+    <div id="inspectRows" tabindex="0"></div>
+    <div id="inspectPager" class="row" hidden>
+      <button id="inspectPrev" type="button"></button>
+      <span id="inspectPage" class="small"></span>
+      <button id="inspectNext" type="button"></button>
+    </div>
+  </aside>
+  <main id="home">
+    <section id="review" hidden>
+      <h2 id="reviewTitle"></h2>
+      <pre id="changes" tabindex="0"></pre>
+      <div class="small muted" id="batchNote" role="status"></div>
+      <div class="row">
+        <button id="dismissBatch" type="button"></button>
+        <button id="approveBatch" type="button" class="primary"></button>
+      </div>
+    </section>
+    <section id="index">
+      <div class="id-row">
+        <div class="grow">
+          <div class="caption expanded" data-i18n="page">Current page</div>
+          <div id="current" class="clip"></div>
+          <div id="pageCode" class="clip"></div>
+        </div>
+        <button id="favorite" class="flat expanded" disabled></button>
+        <button id="copyPage" disabled>Copy Page ID</button>
+        <button id="enable" class="primary expanded" hidden></button>
+      </div>
+      <div class="expanded">
+        <div id="miniHelp" hidden></div>
+        <div class="row split">
+          <span id="selectionType"></span>
+          <span id="selection" class="grow" data-i18n="selection.loading">Reading current selection...</span>
+          <button id="inspect" class="flat" type="button" disabled></button>
+          <button id="copyNodes" class="flat" disabled></button>
+        </div>
+        <details id="library">
+          <summary id="browse"></summary>
+          <div class="id-row">
+            <select id="filter" aria-label="Pages"><option value="all"></option><option value="star"></option><option value="recent"></option></select>
+            <button id="copyBatch" disabled></button>
+            <button id="refreshIds" class="flat"></button>
+          </div>
+          <div id="pages"></div>
+          <div id="rotateHelp" class="small"></div>
+          <div class="id-row">
+            <button id="copyFile" disabled></button>
+            <button id="rotate" hidden></button>
+          </div>
+        </details>
+        <div id="identityHelp" class="muted small"></div>
+        <div id="confirmId" hidden>
+          <div id="warning"></div>
+          <div class="id-row"><button id="agree"></button><button id="cancelId" class="flat"></button></div>
+        </div>
+      </div>
+      <div id="copyNotice" class="small" role="status"></div>
+      <textarea id="fallback" hidden readonly></textarea>
+    </section>
+    <section>
+      <details id="bridgePanel" class="bridge">
+    <summary>
+      <span id="bridgeDot" class="dot"></span>
+      <span data-i18n="bridge.title">AI Bridge</span>
+      <span id="bridgeSummary" class="muted small">Disconnected</span>
+    </summary>
+    <div class="bridge-body">
+      <div class="bridge-row">
+        <input id="bridgePort" type="number" min="1" max="65535" value="45814" readonly placeholder="Port" data-i18n-placeholder="bridge.portPlaceholder">
+        <input id="bridgeToken" type="password" autocomplete="off" placeholder="Pairing token" data-i18n-placeholder="bridge.tokenPlaceholder">
+      </div>
+      <div class="bridge-actions">
+        <button id="bridgePaste" class="secondary" type="button" data-i18n="bridge.paste">Paste info</button>
+        <button id="bridgeConnect" class="primary" type="button" data-i18n="bridge.connect">Connect</button>
+        <button id="bridgeDisconnect" class="secondary" type="button" disabled data-i18n="bridge.disconnect">Disconnect</button>
+      </div>
+      <div id="bridgeLog" class="muted small"></div>
+      <div class="muted small" data-i18n="bridge.help">Optional. Manual export works without the bridge.</div>
+    </div>
+  </details>
+      <div id="bridgeVersionNote" class="small" role="status" hidden></div>
+      <div class="permissions">
+    <label><input type="checkbox" id="allowExport"><span id="exportLabel"></span></label>
+    <label><input type="checkbox" id="allowEdit"><span id="editLabel"></span></label>
+    <div id="accessNote" class="small muted" role="status"></div>
+  </div>
+    </section>
+    <section>
+      <div class="row"><h2 class="grow" data-i18n="settings">Design package</h2><span id="format">.figdesign.json</span></div>
+      <div class="form">
+        <label class="field"><span data-i18n="mode.label"></span><select id="mode">
+    <option value="markedThenAuto" data-i18n="mode.markedThenAuto">Marked layers + auto</option>
+    <option value="markedOnly" data-i18n="mode.markedOnly">Marked layers only</option>
+    <option value="autoOnly" data-i18n="mode.autoOnly">Visible layers</option>
+    <option value="noReference" data-i18n="mode.noReference">Marked + auto, no reference</option>
+    <option value="referenceOnly" data-i18n="mode.referenceOnly">Reference image only</option>
+  </select></label>
+        <label class="field"><span data-i18n="scale.label"></span><input id="scale" type="number" min="0.01" max="4" step="any" required value="1"></label>
+        <label class="field wide"><span data-i18n="container.label"></span><select id="containerStrategy">
+    <option value="auto" data-i18n="container.auto">Auto: keep container background, expand instances</option>
+    <option value="strict" data-i18n="container.strict">Strict ExportSettings: marked containers first</option>
+    <option value="independent" data-i18n="container.independent">Independent groups</option>
+    <option value="expand" data-i18n="container.expand">Force expand containers</option>
+  </select></label>
+        <label class="field wide"><span data-i18n="backdrop.label"></span><select id="backdrop">
+    <option value="capture" data-i18n="backdrop.capture">Capture in context</option>
+    <option value="separate" data-i18n="backdrop.separate">Separate for runtime</option>
+  </select></label>
+      </div>
+      <div id="backdropHelp" class="muted small" style="margin-top:6px"></div>
+      <div class="permissions metadata">
+        <label id="referenceOption" hidden><input type="checkbox" id="frameReference"><span data-i18n="reference.frame"></span></label>
+        <label><input type="checkbox" id="includeDesignSystem"><span data-i18n="system.label"></span></label>
+        <label><input type="checkbox" id="includeComponents"><span data-i18n="components.label"></span></label>
+        <label><input type="checkbox" id="includePrototype"><span data-i18n="prototype.label"></span></label>
+        <div class="muted small" data-i18n="system.help"></div>
+      </div>
+    </section>
+  </main>
+  <footer id="actions" class="footer">
+    <div id="exportPreview" class="expanded" hidden>
+      <div class="row">
+        <div id="previewSummary" class="grow" role="status"></div>
+        <button id="showSlices" type="button" class="flat" hidden aria-controls="sliceReport"></button>
+        <button id="closePreview" class="flat" type="button">×</button>
+      </div>
+      <div id="previewDetail" hidden>
+        <div id="previewSizes" class="row">
+          <span id="previewVolume"></span>
+          <span id="previewLargest" class="small"></span>
+        </div>
+        <div id="previewFonts" class="row" hidden>
+          <span id="fontSummary" class="small" role="status"></span>
+          <button id="showFonts" type="button" class="flat" aria-controls="sliceReport"></button>
+        </div>
+        <div id="previewOptions" class="row">
+          <button id="reduceScale" type="button" class="flat" hidden></button>
+          <button id="toggleReference" type="button" class="flat" hidden></button>
+        </div>
+      </div>
+      <div class="row">
+        <div id="previewNote" class="small"></div>
+        <button id="showImages" type="button" class="flat" hidden aria-controls="sliceReport"></button>
+      </div>
+    </div>
+    <div id="status" class="status muted" role="status"></div>
+    <div id="exportStats" class="small" hidden></div>
+    <div id="deliveryStats" class="small" role="status" hidden>
+      <strong id="deliveryVolume"></strong>
+      <span id="deliveryLimit"></span>
+      <span id="deliveryPng"></span>
+    </div>
+    <div id="slowest" hidden>
+      <div class="row">
+        <strong id="slowTime"></strong>
+        <span id="slowKind"></span>
+        <bdi id="slowName" class="grow"></bdi>
+        <span id="slowId" class="clip"></span>
+      </div>
+      <div id="slowPath" class="expanded small clip" hidden></div>
+      <div id="slowControls" class="expanded" hidden>
+        <div class="row">
+          <button id="slowOwner" type="button"></button>
+          <button id="slowSource" type="button" hidden></button>
+          <button id="slowRestore" type="button" disabled></button>
+        </div>
+        <div id="slowNotice" class="small" role="status"></div>
+      </div>
+    </div>
+    <progress id="progress" min="0" max="1" value="0" hidden></progress>
+    <button id="cancelExport" type="button" hidden></button>
+    <div class="row expanded">
+      <button id="previewExport" type="button" disabled aria-controls="exportPreview"></button>
+      <button id="export" class="primary" type="button" disabled data-i18n="export.button">Export design package</button>
+    </div>
+  </footer>
+
+  <script>
+    const I18N = {
+      en: {
+        "page": "Current page", "settings": "Design package",
+        "selection.loading": "Reading current selection...",
+        "mode.label": "Export Mode",
+        "mode.markedThenAuto": "Marked layers + auto",
+        "mode.markedOnly": "Marked layers only",
+        "mode.autoOnly": "Visible layers",
+        "mode.noReference": "Marked + auto, no reference",
+        "mode.referenceOnly": "Reference image only",
+        "reference.frame": "Crop reference to frame bounds",
+        "backdrop.label": "Background blur",
+        "system.label": "Variables & styles",
+        "components.label": "Components",
+        "prototype.label": "Prototype",
+        "system.help": "May include all theme values and component defaults.",
+        "backdrop.capture": "Capture in context",
+        "backdrop.separate": "Separate for runtime",
+        "container.label": "Container Strategy",
+        "container.auto": "Auto: keep container background, expand instances",
+        "container.strict": "Strict ExportSettings: marked containers first",
+        "container.independent": "Independent nested groups",
+        "container.expand": "Force expand containers",
+        "scale.label": "Image Scale",
+        "export.button": "Export design package",
+        "status.start": "Starting export...",
+        "status.done": "Export complete, downloading...",
+        "status.downloaded": "Offline package downloaded. Open the .figdesign.json file in a compatible application.",
+        "status.error": "Export failed.",
+        "bridge.title": "AI Bridge",
+        "bridge.disconnected": "Disconnected",
+        "bridge.connected": "Connected",
+        "bridge.connecting": "Connecting...",
+        "bridge.portPlaceholder": "Port",
+        "bridge.tokenPlaceholder": "Pairing token",
+        "bridge.paste": "Paste info",
+        "bridge.connect": "Connect",
+        "bridge.disconnect": "Disconnect",
+        "bridge.pasteDone": "Pairing info filled in.",
+        "bridge.pasteFailed": "Clipboard unavailable. Paste the port and token manually.",
+        "bridge.help": "Optional. Manual export works without the bridge.",
+        "bridge.noToken": "Copy pairing info in FigmaBridge CLI, then enter the port and pairing token.",
+        "bridge.badConfig": "Invalid bridge port or token.",
+        "bridge.lost": "Bridge connection lost.",
+        "bridge.registered": "Connected to the local bridge."
+      },
+      zh: {
+        "page": "当前页面", "settings": "设计包设置",
+        "selection.loading": "正在读取当前选择...",
+        "mode.label": "导出模式",
+        "mode.markedThenAuto": "标记优先，自动补齐",
+        "mode.markedOnly": "仅导出已标记图层",
+        "mode.autoOnly": "自动导出可见图层",
+        "mode.noReference": "只导出切图（标记优先，自动补齐）",
+        "mode.referenceOnly": "仅导出整张参考图",
+        "reference.frame": "参考图只保留画框范围",
+        "backdrop.label": "背景模糊",
+        "system.label": "附带变量和样式",
+        "components.label": "附带组件属性",
+        "prototype.label": "附带原型交互",
+        "system.help": "开启后可包含各主题的变量值、组件默认值和实例覆盖。",
+        "backdrop.capture": "保留原稿背景",
+        "backdrop.separate": "分离，供运行时处理",
+        "container.label": "容器处理策略",
+        "container.auto": "自动：保留容器底图并展开组件实例",
+        "container.strict": "严格 ExportSettings：标记容器优先",
+        "container.independent": "独立合成嵌套图层组",
+        "container.expand": "强制展开容器：尽量拆到子级",
+        "scale.label": "图片倍率",
+        "export.button": "导出设计包",
+        "status.start": "开始导出...",
+        "status.done": "导出完成，正在下载...",
+        "status.downloaded": "已下载设计包，可在支持该协议的工具中打开。",
+        "status.error": "导出失败。",
+        "bridge.title": "AI Bridge",
+        "bridge.disconnected": "未连接",
+        "bridge.connected": "已连接",
+        "bridge.connecting": "连接中...",
+        "bridge.portPlaceholder": "端口",
+        "bridge.tokenPlaceholder": "配对 Token",
+        "bridge.paste": "粘贴配对",
+        "bridge.connect": "连接",
+        "bridge.disconnect": "断开",
+        "bridge.pasteDone": "已填入配对信息。",
+        "bridge.pasteFailed": "无法读取剪贴板，请手动粘贴端口和 Token。",
+        "bridge.help": "可选功能。未连接时手动导出仍可正常使用。",
+        "bridge.noToken": "请从 FigmaBridge CLI 复制配对信息并填入端口和 Token。",
+        "bridge.badConfig": "端口或 Token 无效。",
+        "bridge.lost": "与本地桥的连接已断开。",
+        "bridge.registered": "已连接本地桥。"
+      }
+    };
+
+    const el = id => document.getElementById(id);
+    const exportButton = el("export");
+    const selectionBox = document.getElementById("selection");
+    const statusBox = document.getElementById("status");
+    const progress = document.getElementById("progress");
+    const modeInput = document.getElementById("mode");
+    const containerStrategyInput = document.getElementById("containerStrategy");
+    const scaleInput = document.getElementById("scale");
+    const languageButton = document.getElementById("language");
+    const bridgePanel = document.getElementById("bridgePanel");
+    const bridgePortInput = document.getElementById("bridgePort");
+    const bridgeTokenInput = document.getElementById("bridgeToken");
+    const bridgePasteButton = document.getElementById("bridgePaste");
+    const bridgeConnectButton = document.getElementById("bridgeConnect");
+    const bridgeDisconnectButton = document.getElementById("bridgeDisconnect");
+    const bridgeDot = document.getElementById("bridgeDot");
+    const bridgeSummary = document.getElementById("bridgeSummary");
+    const bridgeLog = document.getElementById("bridgeLog");
+    const BRIDGE_DEFAULT_PORT = 45814;
+
+    const bridgeState = {
+      connected: false,
+      connecting: false,
+      port: BRIDGE_DEFAULT_PORT,
+      token: "",
+      // 每次运行插件都创建独立会话，同一窗口重连沿用，多个文件互不抢占命令。
+      clientId: "figma-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12),
+      fileKey: "",
+      fileName: "",
+      pluginVersion: "",
+      serviceVersion: "",
+      controller: null,
+      reconnectTimer: null,
+      autoReconnect: false,
+      lastError: ""
+    };
+
+    let selectionOk = false;
+    let isBusy = false;
+    let output = null, outputSequence = 0, lastDelivery = null;
+    let language = "en";
+    try {
+      language = localStorage.getItem("figmabridge.language") || "en";
+    } catch (error) {
+      language = "en";
+    }
+
+    function t(key) {
+      const table = I18N[language] || I18N.en;
+      return table[key] || I18N.en[key] || key;
+    }
+
+    function sendPluginMessage(message) {
+      parent.postMessage({ pluginMessage: message }, "*");
+    }
+
+    function restorePairing(saved) {
+      // 不覆盖用户已输入的信息，旧版本地配置仅用于首次迁移。
+      if (bridgeTokenInput.value || bridgeState.connecting || bridgeState.connected) return;
+      let token = saved && saved.token;
+      if (!token) {
+        try {
+          token = localStorage.getItem("figmabridge.bridge.token");
+          if (token) bridgePortInput.value = localStorage.getItem("figmabridge.bridge.port") || BRIDGE_DEFAULT_PORT;
+        } catch (error) {
+          // 旧存储在沙箱中可能不可用。
+        }
+      } else {
+        bridgePortInput.value = saved.port;
+      }
+      if (token) {
+        bridgeTokenInput.value = token;
+        connectBridge();
+      }
+    }
+
+    // 旧服务未返回构建号，仍允许已支持的操作，避免误以为新工具已生效。
+    function buildMismatch() {
+      return bridgeState.connected && !!bridgeState.pluginVersion && bridgeState.pluginVersion !== bridgeState.serviceVersion;
+    }
+
+    function updateBridgeStatus() {
+      updateCompactStatus();
+      const note = document.getElementById("bridgeVersionNote");
+      note.hidden = !buildMismatch();
+      note.textContent = note.hidden ? "" : tr(
+        "插件与服务版本不一致，部分工具可能不可用。请运行 node src/cli.js doctor，更新后重新打开插件。",
+        "Plugin and service use different builds. Some tools may be unavailable. Run node src/cli.js doctor and reopen the plugin after updating.");
+      if (bridgeState.connected) {
+        bridgeDot.className = "dot connected";
+        bridgeSummary.textContent = t("bridge.connected") + (bridgeState.fileName ? " · " + bridgeState.fileName : "");
+      } else if (bridgeState.connecting) {
+        bridgeDot.className = "dot";
+        bridgeSummary.textContent = t("bridge.connecting");
+      } else {
+        bridgeDot.className = "dot" + (bridgeState.lastError ? " error" : "");
+        bridgeSummary.textContent = t("bridge.disconnected");
+      }
+
+      bridgeConnectButton.disabled = bridgeState.connected || bridgeState.connecting;
+      bridgeDisconnectButton.disabled = !bridgeState.connected && !bridgeState.autoReconnect;
+      bridgePortInput.disabled = true;
+      bridgeTokenInput.disabled = bridgeState.connected || bridgeState.connecting;
+    }
+
+    // Figma Desktop 的清单只接受 localhost。轮询沿用外层取消信号，其他请求有独立超时。
+    async function bridgeFetch(path, options, port, timeoutMs, controller) {
+      const url = `http://localhost:${port}${path}`;
+      if (!timeoutMs) return fetch(url, options);
+      controller = controller || new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } catch (error) {
+        if (error.name === "AbortError") throw new Error("Bridge request timed out.");
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function scheduleBridgeReconnect() {
+      if (bridgeState.reconnectTimer || !bridgeState.token || !bridgeState.autoReconnect) {
+        return;
+      }
+
+      bridgeState.reconnectTimer = setTimeout(() => {
+        bridgeState.reconnectTimer = null;
+        connectBridge();
+      }, 5000);
+    }
+
+    async function connectBridge() {
+      if (bridgeState.connected || bridgeState.connecting) {
+        return;
+      }
+
+      const port = Number(bridgePortInput.value);
+      const token = bridgeTokenInput.value.trim();
+      if (port !== BRIDGE_DEFAULT_PORT) {
+        bridgeLog.textContent = t("bridge.badConfig");
+        return;
+      }
+      if (!token) {
+        bridgeLog.textContent = t("bridge.noToken");
+        return;
+      }
+
+      bridgeState.port = port;
+      bridgeState.token = token;
+      // 允许先打开 Figma，再由 CLI 启动本地桥。手动断开时取消排队的重试。
+      clearTimeout(bridgeState.reconnectTimer);
+      bridgeState.reconnectTimer = null;
+      bridgeState.autoReconnect = true;
+      const controller = new AbortController();
+      bridgeState.controller = controller;
+      bridgeState.connecting = true;
+      bridgeState.lastError = "";
+      updateBridgeStatus();
+
+      try {
+        const response = await bridgeFetch("/plugin/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: token,
+            clientId: bridgeState.clientId,
+            fileKey: bridgeState.fileKey,
+            fileName: bridgeState.fileName,
+            pluginVersion: bridgeState.pluginVersion
+          })
+        }, port, 8000, controller);
+        if (bridgeState.controller !== controller) return;
+        if (!response.ok) {
+          if (response.status === 401) {
+            bridgeState.autoReconnect = false;
+            bridgePanel.open = true;
+            setMini(false);
+            throw new Error(tr("请从 FigmaBridge CLI 重新复制配对信息。","Copy fresh pairing info from FigmaBridge CLI."));
+          }
+          throw new Error("HTTP " + response.status);
+        }
+
+        const registration = response.json ? await response.json() : {};
+        if (bridgeState.controller !== controller) return;
+        bridgeState.serviceVersion = registration.serviceVersion || "";
+        bridgeState.maxBodyBytes = registration.maxBodyBytes || 0;
+        bridgeState.assetTransfer = registration.assetTransfer === ASSET_TRANSFER;
+        bridgeState.connected = true;
+        bridgeState.connecting = false;
+        bridgeState.lastError = "";
+        // 仅持久化已被本地服务接受的配对。
+        sendPluginMessage({ type: "save-pairing", port, token });
+        bridgeLog.textContent = t("bridge.registered");
+        updateBridgeStatus();
+        showMiniWhenReady();
+        startBridgePoll();
+        sendPluginMessage({ type: "refresh-selection" });
+      } catch (error) {
+        if (bridgeState.controller !== controller) return;
+        bridgeState.connected = false;
+        bridgeState.connecting = false;
+        bridgeState.lastError = error && error.message ? error.message : String(error);
+        bridgeLog.textContent = t("bridge.lost") + " " + bridgeState.lastError;
+        updateBridgeStatus();
+        scheduleBridgeReconnect();
+      }
+    }
+
+    function disconnectBridge() {
+      dropAgentAccess();
+      if (bridgeState.connected) void postBridge("/plugin/disconnect", {}, 3000);
+      bridgeState.connected = false;
+      bridgeState.connecting = false;
+      bridgeState.autoReconnect = false;
+      if (bridgeState.controller) {
+        bridgeState.controller.abort();
+        bridgeState.controller = null;
+      }
+      if (bridgeState.reconnectTimer) {
+        clearTimeout(bridgeState.reconnectTimer);
+        bridgeState.reconnectTimer = null;
+      }
+      bridgeLog.textContent = t("bridge.disconnected");
+      updateBridgeStatus();
+    }
+
+    function startBridgePoll() {
+      if (!bridgeState.connected) {
+        return;
+      }
+
+      if (bridgeState.controller) {
+        bridgeState.controller.abort();
+      }
+      bridgeState.controller = new AbortController();
+      pollBridge(bridgeState.controller.signal);
+    }
+
+    async function pollBridge(signal) {
+      while (bridgeState.connected && !signal.aborted) {
+        try {
+          const response = await bridgeFetch(
+            `/plugin/poll?clientId=${encodeURIComponent(bridgeState.clientId)}&wait=25000`,
+            { signal, headers: { Authorization: "Bearer " + bridgeState.token } },
+            bridgeState.port
+          );
+
+          if (signal.aborted) {
+            return;
+          }
+
+          if (response.status !== 200 && response.status !== 204) {
+            throw new Error("Bridge rejected the client (HTTP " + response.status + ").");
+          }
+
+          if (response.status === 200) {
+            const data = await response.json();
+            if (signal.aborted) return;
+            if (data && data.command) {
+              const cmd = data.command;
+              if (cmd.type === "export-screen") {
+                // 沙箱渲染结束后，面板可能仍在打包手动下载。此时不能启动没有面板任务的导出。
+                if (output?.agent && output.requestId===cmd.requestId) continue;
+                if (output && !(output.agent && output.sending)) {
+                  void postBridge("/plugin/result",{requestId:cmd.requestId,ok:false,error:"The plugin is busy with another export."});
+                  continue;
+                }
+                cmd.maxBodyBytes = bridgeState.maxBodyBytes;
+                cmd.panelReady = true;
+                cmd.renderTiming = true;
+                cmd.imageBatches = true;
+                cmd.rowBatches = true;
+                beginOutput(cmd.requestId,true,cmd.payload?.nodeId);
+              }
+              if (cmd.type === "cancel-export") {
+                if (output?.agent && cmd.payload?.requestId === output.requestId) cancelOutput();
+                continue;
+              }
+              sendPluginMessage({
+                type: "agent-command",
+                requestId: data.command.requestId,
+                command: data.command
+              });
+            }
+          }
+        } catch (error) {
+          if (signal.aborted) {
+            return;
+          }
+
+          bridgeState.connected = false;
+          dropAgentAccess();
+          bridgeState.lastError = error && error.message ? error.message : String(error);
+          bridgeLog.textContent = t("bridge.lost") + " " + bridgeState.lastError;
+          updateBridgeStatus();
+          scheduleBridgeReconnect();
+          return;
+        }
+      }
+    }
+
+    /* package-json */
+
+    const transferFailed = ()=>tr("面板接收图片失败，请重新导出。","Image transfer failed. Please retry the export.");
+    /** 只有当前任务可以按序追加。先检查字符集，再将图片存入只读 Blob，禁止把任意文本嵌入 JSON。 */
+    function receiveImages(message) {
+      const {requestId,agent,turn,offset,data} = message, job = output;
+      if (!job || job.requestId!==requestId || job.agent!==agent || job.packing || job.sending ||
+          job.stopped || turn <= (job.imageTurn || 0)) return;
+      clearRenderWait(job);
+      const reply = {type:"accept-images",requestId,agent,turn,received:-1};
+      try {
+        if (!Number.isSafeInteger(turn) || offset!==(job.imageBytes || 0) || typeof data!=="string" || !data.length ||
+            data.length>1024*1024 || data.length%4 || /[^A-Za-z0-9+/=]/.test(data)) throw new Error("Invalid batch");
+        (job.blocks ||= []).push(new Blob([data]));
+        job.imageTurn = turn;
+        reply.received = job.imageBytes = offset+data.length;
+        // 此处显示本图已编码的原始字节，不能把累计传输的 Base64 体积当成 PNG 大小。
+        const step = message.encoding;
+        job.encoding = !!step;
+        if (step) {
+          // 迷你窗分两行呈现，百分比仅对应当前 PNG，下一条渲染进度恢复整包口径。
+          const label = tr("正在编码 PNG ","Encoding PNG ")+step.index;
+          progress.setAttribute("aria-label",label);
+          progress.value = step.bytes / step.total;
+          statusBox.textContent = label+" · "+Math.floor(progress.value*100)+"%";
+          el("exportStats").hidden = false;
+          el("exportStats").textContent = imageSize(step.bytes)+" / "+imageSize(step.total);
+        } else statusBox.textContent = tr("面板已接收图片 · ","Images received · ")+imageSize(job.imageBytes);
+      } catch (_) {
+        // 浏览器无法分配 Blob 时让沙箱中止，不能在丢失数据后继续渲染。
+        job.blocks = null;
+        reply.received = -1;
+      }
+      sendPluginMessage(reply);
+    }
+
+    /** 传完所有图片后才会收到元数据。长度不符或缺少任一批次时禁止下载和上传。 */
+    function prepareImages(job,message,pkg) {
+      if (!Array.isArray(pkg?.assets)) return false;
+      if (!job.blocks && !message.imageBytes) return pkg.assets.every(a=>typeof a?.dataBase64==="string");
+      if (!job.blocks || message.imageBytes!==job.imageBytes) return false;
+      let bytes = 0;
+      for (const asset of pkg.assets) {
+        const length = asset?.dataBase64;
+        if (!Number.isSafeInteger(length) || length<=0 || length%4) return false;
+        bytes += length;
+      }
+      if (bytes!==job.imageBytes) return false;
+      try {
+        job.images = new Blob(job.blocks);
+      } catch (_) {
+        return false;
+      }
+      job.blocks = null;
+      return true;
+    }
+
+    /** 按约 4 MiB 合并图片分段，批次间允许面板重绘和取消。Blob.size 包含 UTF-8 元数据。 */
+    async function packageBlob(pkg,job,envelope,limit) {
+      // 仅对确认支持的本机服务分离图片。手动下载始终为完整设计包 JSON。
+      const images = job?.images;
+      const header = envelope && bridgeState.assetTransfer && assetTransferHeader(envelope,limit,!!images,job?.fields);
+      if (header && images) return new Blob([header,images],{type:ASSET_TRANSFER});
+      const blocks = header ? [header] : [];
+      let pieces = [], chars = 0, bytes = header ? header.size : 0;
+      function flush() {
+        const block = new Blob(pieces);
+        bytes += block.size;
+        if (limit && bytes > limit) throw new Error("oversize");
+        blocks.push(block);
+        pieces = [];
+        chars = 0;
+      }
+      let packed;
+      if (images && job.rowTurn && pkg.assets.length>=1024) {
+        statusBox.textContent = tr("正在打包小图…","Packing small images…");
+        packed = await compactImages(pkg,job);
+      }
+      const parts = header ? assetTransferParts(pkg) : packageJsonParts(pkg,envelope,images,job?.fields,packed);
+      for (const part of parts) {
+        pieces.push(part);
+        chars += part.size ?? part.length;
+        // 密集小图每张都要插入 Blob。即使还不到 4 MiB，也要定期让面板响应取消。
+        if (chars < 4*1024*1024 && (!images || pieces.length < 1024)) continue;
+        flush();
+        if (job) {
+          statusBox.textContent = tr("正在打包 · ","Packing · ")+imageSize(bytes);
+          await new Promise(resolve=>setTimeout(resolve,0));
+          if (job.stopped || output!==job) throw new Error("cancelled");
+        }
+      }
+      if (pieces.length) flush();
+      return new Blob(blocks,{type:header ? ASSET_TRANSFER : "application/json"});
+    }
+
+    // 结果和中止回执必须指向同一会话和任务。地址中不放凭据。
+    function resultPath(clientId,requestId) {
+      return "/plugin/result?clientId="+encodeURIComponent(clientId)+"&requestId="+encodeURIComponent(requestId);
+    }
+    async function postBridge(path, body, timeoutMs, job) {
+      if (!bridgeState.connected || !bridgeState.token) {
+        return;
+      }
+
+      try {
+        const headers = { "Content-Type": "application/json", Authorization:"Bearer " + bridgeState.token };
+        const clientId = bridgeState.clientId;
+        let json, oversized = false;
+        if (path === "/plugin/result") {
+          path = resultPath(clientId,body.requestId);
+          const limit = bridgeState.maxBodyBytes;
+          const pkg = body.result?.package;
+          try {
+            const envelope = {clientId,...body};
+            if (Array.isArray(pkg?.assets)) {
+              const minimum = job?.images?.size ?? pkg.assets.reduce((sum,a)=>sum+a.dataBase64.length,0);
+              if (limit && minimum > limit) throw new Error("oversize");
+              if (job) job.packing = true;
+              json = await packageBlob(pkg,job,envelope,limit);
+              if (job?.stopped) throw new Error("cancelled");
+              headers["Content-Type"] = json.type;
+              if (job) job.delivery = deliverySize(job,pkg,json.size,limit);
+            } else {
+              json = JSON.stringify(envelope);
+              if (limit && json.length > limit) throw new Error("oversize");
+            }
+          } catch (_) {
+            // 打包失败或取消时只回传简短错误，让本机服务释放该任务。
+            oversized = !job?.stopped;
+            const error = oversized ? "Plugin result too large to send. Select a smaller subtree or reduce scale." : cancelledMessage();
+            if (oversized) bridgeLog.textContent = error;
+            json = JSON.stringify({clientId,requestId:body.requestId,ok:false,error});
+          }
+          if (!bridgeState.connected || job?.disconnected || (job && output!==job)) return false;
+          if (job) {
+            job.packing = false;
+            job.sending = true;
+            job.upload = new AbortController();
+            showUpload(job);
+          }
+        } else json = JSON.stringify({clientId,...body});
+        const response = await bridgeFetch(path, {
+          method: "POST",
+          headers,body:json
+        }, bridgeState.port, timeoutMs || 10 * 60 * 1000, job?.upload);
+        // 停止与回执可能同时到达，过期的响应不能覆盖当前任务或连接状态。
+        if (job && (job.upload.signal.aborted || output!==job)) return false;
+        if (!response.ok) {
+          bridgeLog.textContent = response.status === 413 ? tr("数据超限，请缩小范围或倍率。","Reduce scope or export scale.") :
+            "Bridge HTTP " + response.status;
+        }
+        return oversized || response.status === 413 ? "oversized" : response.ok;
+      } catch (error) {
+        if (job && (job.upload?.signal.aborted || output!==job)) return false;
+        bridgeLog.textContent = "Bridge error: " + (error && error.message ? error.message : String(error));
+      }
+    }
+
+    function applyLanguage(nextLanguage) {
+      language = nextLanguage === "zh" ? "zh" : "en";
+      try {
+        localStorage.setItem("figmabridge.language", language);
+      } catch (error) {
+        // Ignore storage failures; the language still applies for this session.
+      }
+      document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        element.textContent = t(element.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+        element.placeholder = t(element.getAttribute("data-i18n-placeholder"));
+      });
+      languageButton.textContent = language === "en" ? "中文" : "English";
+      languageButton.title = language === "en" ? "Switch to Chinese" : "切换为英文";
+      selectionBox.textContent = t("selection.loading");
+      updateBridgeStatus();
+      sendPluginMessage({ type: "set-language", language });
+      renderIds();
+      showDelivery(lastDelivery);
+      if (output?.sending) showUpload(output);
+      sendPluginMessage({ type: "refresh-selection" });
+      if (preview) requestPreview();
+      if (sliceReport?.imagePage != null) requestImageReport();
+      if (multiReport) drawMultiReport();
+    }
+
+    // 沙箱确认结束前保留任务号，避免晚到的完成消息触发下载或覆盖下一次导出。
+    let resultTimer;
+    // 保留交付统计和一条图层摘要，避免切换语言时继续持有大包、图片或临时下载链接。
+    function deliverySize(job,pkg,bytes,limit=0) {
+      const count = pkg.assets.length;
+      return {agent:job.agent,bytes,limit,count,pngBytes:job.assets===count ? job.pngBytes : 0,maxRenderMs:job.maxRenderMs};
+    }
+    const transferSize = bytes=>bytes<1024 ? bytes+" B" : imageSize(bytes);
+    const exactBytes = bytes=>bytes.toLocaleString(language)+tr(" 字节"," bytes");
+    /** fetch 只提供最终响应。上传时显示请求总量和不定进度，不能沿用渲染百分比。 */
+    function showUpload(job) {
+      const stats = el("exportStats"), button = el("cancelExport"), data = job.delivery;
+      stats.hidden = button.hidden = progress.hidden = !data;
+      // 取消或超限时发给服务的只有错误回执，不能显示为设计包上传。
+      if (!data) {
+        statusBox.textContent = tr("正在发送结果…","Sending result…");
+        return;
+      }
+      const stopping = job.upload.signal.aborted;
+      statusBox.textContent = stopping ? tr("正在停止上传…","Stopping upload…") :
+        tr("正在上传，等待确认…","Uploading, awaiting receipt…");
+      progress.removeAttribute("value");
+      progress.setAttribute("aria-label",statusBox.textContent);
+      const label = tr("请求体 ","Request "), limit = tr(" · 上限 "," · Limit ");
+      stats.textContent = label+transferSize(data.bytes)+(data.limit ? limit+transferSize(data.limit) : "");
+      stats.title = label+exactBytes(data.bytes)+(data.limit ? limit+exactBytes(data.limit) : "");
+      button.disabled = stopping;
+      button.textContent = stopping ? tr("正在停止…","Stopping…") : tr("停止上传","Stop upload");
+      button.title = tr("已发出的数据可能已送达。停止后请先核对结果。","The service may have received the package. Check the result after stopping.");
+    }
+    function showDelivery(data) {
+      if (!data && lastDelivery && !output) el("home").removeAttribute("data-export");
+      lastDelivery = data;
+      showSlowest(data?.slowest);
+      const row = el("deliveryStats");
+      statusBox.removeAttribute("data-cleanup");
+      row.hidden = !data || !!data.unconfirmed || !!data.cleanupIds || !!data.cancelled;
+      if (row.hidden) {
+        row.title = el("deliveryVolume").textContent = el("deliveryLimit").textContent = el("deliveryPng").textContent = "";
+        if (data?.cleanupIds) {
+          statusBox.setAttribute("data-cleanup","true");
+          statusBox.textContent = tr("未确认清理，请核对临时图层 ID ","Cleanup unconfirmed. Check temporary layer IDs ")+data.cleanupIds.join(", ");
+        }
+        if (data?.unconfirmed) statusBox.textContent = tr("未确认交付，请先检查结果再重试。","Delivery unconfirmed. Check the result before retrying.");
+        if (data?.cancelled) statusBox.textContent = cancelledMessage(data);
+        return;
+      }
+      const label = data.agent ? tr("上传 ","Upload ") : tr("文件 ","File ");
+      const limit = tr("上限 ","Limit ");
+      el("deliveryVolume").textContent = label+transferSize(data.bytes);
+      el("deliveryLimit").textContent = data.limit ? limit+transferSize(data.limit) : "";
+      const png = "PNG × "+data.count;
+      el("deliveryPng").textContent = png+(data.pngBytes ? " · "+transferSize(data.pngBytes) : "");
+      // AI 统计的是实际请求体，包含传输元数据，不能作为本机落盘大小。
+      row.title = (data.agent ? tr("上传请求体 ","Request body ") : label)+exactBytes(data.bytes)+
+        (data.limit ? " · "+limit+exactBytes(data.limit) : "")+" · "+png+(data.pngBytes ? " · "+exactBytes(data.pngBytes) : "");
+      const summary = data.agent ? tr("已将设计包发送给本机服务。","Package sent to the local service.") : downloadSummary(data);
+      statusBox.textContent = renderSummary(data)+summary;
+    }
+    function elapsedClock(ms) {
+      return Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
+    }
+    // 宿主繁忙时面板可能跳过几次重绘。保留最长单图的原生耗时，不包含等待确认和编码。
+    function renderSummary(job) {
+      return !job?.slowest && job?.maxRenderMs>=1000 ? tr("最长渲染 ","Longest render ")+elapsedClock(job.maxRenderMs)+" · " : "";
+    }
+    function clearRenderWait(job) {
+      if (!job?.wait) return;
+      clearTimeout(job.wait.timer);
+      job.wait = null;
+    }
+    /** 计时器只负责重绘。后台降频、取消或切换迷你窗后仍按本阶段实际起点计算。 */
+    function paintRenderWait(job,wait) {
+      if (output!==job || job.wait!==wait) return;
+      const elapsed = Math.max(0,Date.now()-wait.startedAt);
+      const label = wait.phase==="cleanup" ? tr("正在清理临时图层","Removing copies") :
+        job.stopped ? tr("等待渲染结束","Waiting for Figma") : tr("正在渲染 PNG ","Rendering PNG ")+wait.index;
+      statusBox.textContent = label;
+      progress.removeAttribute("value");
+      progress.setAttribute("aria-label",label);
+      el("exportStats").hidden = false;
+      el("exportStats").textContent = tr("已等待 ","Elapsed ")+elapsedClock(elapsed);
+      clearTimeout(wait.timer);
+      wait.timer = setTimeout(()=>paintRenderWait(job,wait),1000-elapsed%1000);
+    }
+    function receiveRenderWait(message) {
+      const job = output, {requestId,agent,sequence,phase,startedAt,index} = message;
+      if (!job || job.requestId!==requestId || job.agent!==agent || job.packing || job.sending || job.rowTurn ||
+          !Number.isSafeInteger(sequence) || sequence<=(job.waitSequence||0) || !Number.isFinite(startedAt) ||
+          !["render","cleanup","end"].includes(phase)) return;
+      job.waitSequence = sequence;
+      clearRenderWait(job);
+      job.encoding = false;
+      // 切页也可能由沙箱主动中止，不能再从面板重复发送停止请求。
+      if (message.cancelled && !job.stopped) markOutputStopped(job);
+      if (phase==="end") {
+        if (Number.isFinite(message.renderMs)) job.maxRenderMs = Math.max(job.maxRenderMs||0,message.renderMs);
+        el("exportStats").hidden = true;
+        statusBox.textContent = job.stopped ? tr("正在取消…","Cancelling…") : tr("正在导出…","Exporting…");
+        progress.setAttribute("aria-label",statusBox.textContent);
+        return;
+      }
+      job.wait = {phase,startedAt,index};
+      paintRenderWait(job,job.wait);
+    }
+    function beginOutput(requestId,agent,rootId) {
+      closeMultiReport();
+      if (inspection) closeInspection();
+      closePreview();
+      clearTimeout(resultTimer);
+      clearRenderWait(output);
+      el("home").setAttribute("data-export","active");
+      output = {requestId,agent,rootId};
+      showDelivery(null);
+      el("exportStats").hidden = true;
+      el("exportStats").title = el("cancelExport").title = "";
+      setBusy(true);
+      el("cancelExport").hidden = false;
+      el("cancelExport").disabled = false;
+      el("cancelExport").textContent = agent ? tr("取消 AI 导出","Cancel AI export") : tr("取消导出","Cancel export");
+      exportButton.hidden = true;
+      statusBox.textContent = t("status.start");
+      progress.hidden = false;
+      progress.value = 0;
+      progress.setAttribute("aria-label",tr("预计导出进度","Estimated export progress"));
+    }
+    function markOutputStopped(job) {
+      job.stopped = true;
+      job.blocks = null;
+      job.lists = null;
+      el("cancelExport").disabled = true;
+      el("cancelExport").textContent = tr("正在取消…","Cancelling…");
+    }
+    function cancelOutput() {
+      if (!output || output.stopped) return;
+      // 已开始上传时可能已有部分数据送达，停止请求后仅显示交付状态未确认。
+      if (output.sending) {
+        if (!output.delivery || output.upload.signal.aborted) return;
+        output.upload.abort();
+        showUpload(output);
+        if (!output.disconnected && bridgeState.connected)
+          notifyExportFailure(output.requestId,"Upload stopped. Check the result before retrying.");
+        return;
+      }
+      markOutputStopped(output);
+      // 此时沙箱已结束渲染，取消由面板在下一批打包前确认。
+      if (output.packing) {
+        statusBox.textContent = tr("正在停止打包…","Stopping packaging…");
+        return;
+      }
+      if (output.wait) paintRenderWait(output,output.wait);
+      else statusBox.textContent = output.rowTurn ? tr("正在停止传送清单…","Stopping metadata transfer…") :
+        output.encoding ? tr("正在停止编码…","Stopping encoding…") :
+        tr("等待当前渲染结束并清理临时图层…","Waiting for the current render and cleanup…");
+      sendPluginMessage({type:"cancel-export",requestId:output.requestId,agent:output.agent});
+    }
+    /** 只发送同任务的失败回执，不等待网络返回再显示清理警告，也不重发设计包。 */
+    function notifyExportFailure(requestId,error) {
+      const {clientId,token,port} = bridgeState;
+      const body = JSON.stringify({clientId,requestId,ok:false,error});
+      // 如果服务已经处理了原请求，重复回执会被拒绝。此处不得覆盖新任务的状态。
+      void bridgeFetch(resultPath(clientId,requestId),{method:"POST",body,headers:{"Content-Type":"application/json",
+        Authorization:"Bearer "+token}},port,3000).catch(()=>{});
+    }
+    function dropAgentAccess() {
+      if (output?.agent) {
+        output.disconnected = true;
+        cancelOutput();
+      }
+      sendPluginMessage({type:"reset-access"});
+    }
+    function finishCancelled(job) {
+      finishOutput("",{cancelled:true,maxRenderMs:job?.maxRenderMs});
+    }
+    function finishOutput(text,delivery=null) {
+      // 迷你窗短暂显示交付结果。完整面板仍保留详情供之后核对。
+      if (output) {
+        clearRenderWait(output);
+        if (delivery && !delivery.cleanupIds && !delivery.unconfirmed) {
+          if (output.ignoreSlowest) delivery.maxRenderMs = 0;
+          else delivery.slowest = output.slowest;
+        }
+        el("home").setAttribute("data-export","result");
+        // 清理异常需要用户核对，迷你窗中也不能随普通结果一起定时消失。
+        if (!delivery?.cleanupIds) {
+          const timer = setTimeout(()=>{
+            if (resultTimer===timer && !output) el("home").removeAttribute("data-export");
+          },6000);
+          resultTimer = timer;
+        }
+      }
+      output = null;
+      el("exportStats").hidden = el("cancelExport").hidden = progress.hidden = true;
+      exportButton.hidden = false;
+      setBusy(false);
+      statusBox.textContent = text;
+      showDelivery(delivery);
+    }
+    function updateOutput(message) {
+      if (!output || output.stopped || output.packing || output.sending || output.requestId !== message.requestId ||
+          output.agent !== (message.type==="agent-progress")) return;
+      clearRenderWait(output);
+      statusBox.textContent = message.message;
+      output.encoding = false;
+      progress.setAttribute("aria-label",tr("预计导出进度","Estimated export progress"));
+      progress.value = message.value || 0;
+      const bytes = message.pngBytes || 0;
+      output.assets = message.assets;
+      output.pngBytes = bytes;
+      const size = bytes < 1048576 ? Math.ceil(bytes / 1024)+" KiB" : (bytes / 1048576).toFixed(1)+" MiB";
+      el("exportStats").hidden = false;
+      el("exportStats").textContent = tr("约 ","~")+Math.round(progress.value*100)+"% · PNG × "+(message.assets||0)+" · "+size;
+      return true;
+    }
+    const cancelledMessage = job=>renderSummary(job)+tr("已取消导出，未交付设计包。","Export cancelled. No package delivered.");
+    // 带或不带参考图的标记优先模式使用相同切图规则。
+    function supportsContainerStrategy() {
+      return !modeInput.value || modeInput.value === "markedThenAuto" || modeInput.value === "noReference";
+    }
+    // 两个入口共用表单取值，禁用的容器策略不能影响预检或实际切图。
+    function exportOptions() {
+      return {
+        nodeId:selectedId,
+        mode: modeInput.value,
+        containerStrategy: supportsContainerStrategy() ? containerStrategyInput.value : "auto",
+        backdrop: document.getElementById("backdrop").value,
+        ...(el("frameReference").checked && !el("referenceOption").hidden ? {frameReference:true} : {}),
+        includeDesignSystem: el("includeDesignSystem").checked === true,
+        includeComponents: el("includeComponents").checked === true,
+        includePrototype: el("includePrototype").checked === true,
+        scale: Number(scaleInput.value)
+      };
+    }
+    exportButton.addEventListener("click", () => {
+      if (output || !selectedId || scaleInput.reportValidity?.() === false) return;
+      beginOutput("manual-"+(++outputSequence),false,selectedId);
+      sendPluginMessage({type:"export-package",requestId:output.requestId,panelReady:true,renderTiming:true,imageBatches:true,rowBatches:true,...exportOptions()});
+    });
+
+    languageButton.addEventListener("click", () => {
+      if (isBusy) {
+        return;
+      }
+      applyLanguage(language === "en" ? "zh" : "en");
+    });
+
+    function fillPairing(text) {
+      const parts = String(text || "").trim().split(/[\s,;]+/).filter(Boolean);
+      if (parts.length === 2 && /^\d+$/.test(parts[0])) {
+        bridgePortInput.value = parts[0];
+        bridgeTokenInput.value = parts[1];
+      } else if (parts.length === 1) bridgeTokenInput.value = parts[0];
+      else { bridgeLog.textContent = t("bridge.badConfig"); return; }
+      bridgeLog.textContent = t("bridge.pasteDone");
+    }
+
+    // 沙箱可能拒绝 clipboard.readText，用户仍能在密码框粘贴 FigmaBridge CLI 的双行配对文本。
+    bridgeTokenInput.addEventListener("paste", event => {
+      const raw = event.clipboardData && event.clipboardData.getData("text/plain");
+      if (raw && /^\s*\d+[\s,;]+\S+\s*$/.test(raw)) {
+        event.preventDefault();
+        fillPairing(raw);
+      }
+    });
+    bridgePasteButton.addEventListener("click", async () => {
+      try {
+        fillPairing(await navigator.clipboard.readText());
+      } catch (error) {
+        bridgeLog.textContent = t("bridge.pasteFailed");
+      }
+    });
+
+    bridgeConnectButton.addEventListener("click", () => {
+      connectBridge();
+    });
+
+    bridgeDisconnectButton.addEventListener("click", () => {
+      disconnectBridge();
+    });
+
+    window.onmessage = (event) => {
+      const message = event.data.pluginMessage;
+      if (!message) {
+        return;
+      }
+
+      if (message.type === "export-wait") return receiveRenderWait(message);
+      if (message.type === "render-view-result") return receiveRenderView(message);
+      if (message.type === "export-images") return receiveImages(message);
+      if (message.type === "export-rows") return receiveRows(message);
+      // 回应当前仍在渲染的批次。停止通知已单独发出，不能再请求继续。
+      if (message.type === "export-checkpoint") {
+        const {requestId,agent,turn} = message;
+        if (output && output.requestId===requestId && output.agent===agent && !output.stopped &&
+            !output.packing && !output.sending)
+          sendPluginMessage({type:"continue-export",requestId,agent,turn});
+        return;
+      }
+
+      if (message.type === "multiple-preview") {
+        receiveMultiPreview(message);
+        return;
+      }
+      if (message.type === "inspection-modes") {
+        if (inspection && comparison && message.nodeId === selectedId &&
+            message.request === inspection.request && message.row === comparison.row) showModes(message);
+        return;
+      }
+      if (message.type === "inspection") {
+        if (inspection && inspection.request === message.request && message.nodeId === selectedId) {
+          inspection = message;
+          const data = message.report;
+          if (data && !data[activeTab].length) activeTab = inspectKeys.find(key=>data[key].length) || "runs";
+          drawInspection();
+        }
+        return;
+      }
+      if (["batch-review","create-review","adjust-review"].includes(message.type)) {
+        const kind = message.type.split("-")[0];
+        // 审阅区互斥，迟到的撤销或批准必须同时匹配类型和计划号。
+        if (!message.plan && (kind!==reviewKind || (message.planId && batch?.planId!==message.planId))) return;
+        clearTimeout(batchTimer);
+        batch = message.plan;
+        batchApproved = false;
+        reviewKind = batch ? kind : "";
+        el("allowEdit").disabled = !!batch || !!multiSelection;
+        if (batch) {
+          closeMultiReport();
+          if (reviewKind!=="batch") closePreview();
+          else closeSliceReport();
+          closeInspection();
+          if (mini) setMini(false);
+          const planId = batch.planId, type = reviewCommand();
+          el("changes").scrollTop = 0;
+          batchTimer = setTimeout(()=>sendPluginMessage({type,planId,approved:false}),
+            Math.max(0,batch.expiresAt-Date.now()));
+        }
+        renderEditReview();
+        updatePreviewButton();
+        if (batch) el("review").scrollIntoView?.({block:"start"});
+      }
+      if (batch && message.type === reviewKind+"-approved" && batch.planId === message.planId) {
+        batchApproved = true;
+        renderEditReview();
+      }
+      if (message.type === "access") {
+        el("allowExport").checked = message.exportAllowed;
+        el("allowEdit").checked = !!message.editNodeId;
+        renderPermissionState();
+        el("accessNote").textContent = message.error || (message.editNodeId
+          ? tr("已授权一次改名或修改纯文本，切换选区后失效","One rename or text edit until selection changes")
+          : "");
+      }
+      if (message.type === "pairing-loaded") {
+        if (message.pluginVersion) bridgeState.pluginVersion = message.pluginVersion;
+        restorePairing(message.saved);
+        if (!bridgeState.connecting && !bridgeState.connected) bridgePanel.open = true;
+      }
+      if (message.type === "preferences") {
+        prefs = { ...prefs, ...message.value };
+        preferencesReady = true;
+        if (prefs.lang && prefs.lang !== language) applyLanguage(prefs.lang);
+        rememberPage();
+        showMiniWhenReady();
+        renderIds();
+      }
+      if (message.type === "node-ids") { nodeIds = message.ids; renderSelection(); }
+      if (message.type === "id-error") el("copyNotice").textContent = message.message;
+      if (message.type === "id-storage-error") el("copyNotice").textContent = tr("偏好仅本次有效","Preferences are temporary");
+      if (message.type === "pairing-not-saved") {
+        bridgeLog.textContent = language === "zh" ? "配对仅本次有效。" : "Pairing is available for this session only.";
+      }
+      if (message.type === "selection") {
+        selectionOk = !!message.ok;
+        if (!selectionOk || selectedId !== message.id || message.nodeType !== "FRAME") el("frameReference").checked = false;
+        updateMultiSelection(message);
+        if (message.invalidateReport || selectedId !== (message.ok ? message.id : null)) invalidateSlowest();
+        if (!message.ok || message.invalidateReport || selectedId !== message.id) {
+          closeInspection();
+          closePreview();
+        }
+        selectedId = message.ok ? message.id : null;
+        el("inspect").disabled = isBusy || !selectedId;
+        el("allowEdit").disabled = !!batch || message.count > 1;
+        exportButton.disabled = isBusy || !selectionOk;
+        updatePreviewButton();
+        el("selectionType").textContent = message.ok ? message.nodeType : "";
+        updateFrameReference();
+        selectionBox.textContent = message.ok ? message.name : message.count > 1
+          ? tr("已选择 " + message.count + " 个图层",message.count + " layers selected") : message.message;
+        selectionBox.title = message.ok ? message.name + " · " + message.id : multiSelection ? selectionBox.textContent : message.message;
+        if (inspection) el("inspectName").textContent = message.name;
+      }
+
+      if (message.type === "file-info") {
+        if (message.pluginVersion) bridgeState.pluginVersion = message.pluginVersion;
+        if (message.index) {
+          if (index.fileKey !== message.index.fileKey || index.currentPageId !== message.index.currentPageId) {
+            updateMultiSelection({});
+            invalidateSlowest();
+            if (output?.packing || output?.delivery) cancelOutput();
+            if (lastDelivery) {
+              showDelivery(null);
+              statusBox.textContent = "";
+            }
+            closeInspection();
+            closePreview();
+            el("copyNotice").textContent = "";
+            el("confirmId").hidden = el("fallback").hidden = true;
+          }
+          if (index.fileKey !== message.index.fileKey) selectedPages.clear();
+          index = message.index;
+          rememberPage();
+          if (!index.fileId && mini) setMini(false);
+          showMiniWhenReady();
+          canRotate = message.canRotate;
+          renderIds();
+        }
+        bridgeState.fileKey = message.fileKey || "";
+        bridgeState.fileName = message.fileName || "";
+        updateBridgeStatus();
+        if (bridgeState.connected) {
+          postBridge("/plugin/info", {
+            fileKey: bridgeState.fileKey,
+            fileName: bridgeState.fileName,
+            pluginVersion: bridgeState.pluginVersion
+          }, 30000);
+        }
+      }
+
+      if (message.type === "export-preview") {
+        if (preview && preview.requestId === message.requestId && selectedId === message.nodeId) {
+          showPreview(message);
+          if (sliceReport && sliceReport.imagePage == null) drawSliceReport(message);
+        }
+        return;
+      }
+      if (message.type === "image-report") {
+        if (sliceReport?.imagePending && sliceReport.imageRequest===message.requestId && selectedId===message.nodeId) {
+          sliceReport.imagePending = false;
+          drawSliceReport(message);
+        }
+        return;
+      }
+      if (message.type === "image-view") {
+        if (sliceReport?.imagePage != null && sliceReport.waiting && sliceReport.imageRequest===message.requestId &&
+            selectedId===message.nodeId && sliceReport.imageTurn===message.turn) updateSliceView(message);
+        return;
+      }
+      if (message.type === "mixed-fonts" || message.type === "image-positions") {
+        receiveLayerDetail(message);
+        return;
+      }
+      if (message.type === "slice-view") {
+        if (sliceReport && sliceReport.imagePage == null && preview?.requestId === message.requestId && selectedId === message.nodeId)
+          updateSliceView(message);
+        return;
+      }
+      if (message.type === "slice-locator" || message.type === "font-locator" || message.type === "image-locator") {
+        if (sliceReport && message.type===reportLayerKind()+"-locator" &&
+            activeReportId()===message.requestId && selectedId===message.nodeId)
+          receiveLayerId(message);
+        return;
+      }
+      if (message.type === "agent-progress") {
+        // 只转发当前仍在渲染的任务，打包和上传期间丢弃晚到的百分比。
+        if (!updateOutput(message)) return;
+        postBridge("/plugin/progress", {
+          requestId: message.requestId,
+          progress: message.value,
+          message: message.message
+        }, 30000);
+      }
+
+      if (message.type === "agent-result") {
+        const job = output?.agent && output.requestId === message.requestId ? output : null;
+        // 普通查询不需要导出任务。旧任务的设计包不得重新发给服务。
+        if (!job && (message.result?.package || message.slowest)) return;
+        if (job?.packing || job?.sending) return;
+        clearRenderWait(job);
+        if (job) receiveSlowest(job,message.slowest);
+        // 即使先收到了停止或断线事件，也要显示渲染结束后发现的残留风险。
+        if (job && message.cleanupIds?.length) {
+          if (!job.disconnected && bridgeState.connected) notifyExportFailure(job.requestId,message.error);
+          finishOutput("",{cleanupIds:message.cleanupIds});
+          return;
+        }
+        if (job?.disconnected) {
+          finishCancelled(job);
+          return;
+        }
+        const stopped = job?.stopped || message.cancelled;
+        if (job && !stopped && message.ok!==false && !prepareRows(job,message.result?.package)) {
+          message.ok = false;
+          message.error = rowFailure();
+          message.result = undefined;
+        } else if (job && !stopped && message.ok!==false && !prepareImages(job,message,message.result.package)) {
+          message.ok = false;
+          message.error = transferFailed();
+          message.result = undefined;
+        }
+        if (job) job.blocks = job.lists = null;
+        postBridge("/plugin/result", {
+          requestId: message.requestId,
+          ok: !stopped && message.ok !== false,
+          result: stopped ? undefined : message.result,
+          error: stopped ? cancelledMessage() : message.error
+        }, 10 * 60 * 1000,job).then(sent=>{
+          if (!job || output !== job) return;
+          if (stopped || job.stopped) return finishCancelled(job);
+          if (message.ok===false) return finishOutput(message.error);
+          if (sent==="oversized") return finishOutput(tr("设计包超限，请缩小范围或倍率。","Package too large. Reduce scope or export scale."));
+          if (sent && !job.disconnected && !job.upload.signal.aborted && job.delivery) return finishOutput("",job.delivery);
+          finishOutput("",{unconfirmed:true});
+        });
+      }
+
+      if (message.type === "progress") {
+        updateOutput(message);
+      }
+
+      if (message.type === "done") {
+        if (!output || output.agent || output.packing || output.requestId !== message.requestId) return;
+        clearRenderWait(output);
+        receiveSlowest(output,message.slowest);
+        if (output.stopped) return finishCancelled(output);
+        if (!prepareRows(output,message.package)) return finishOutput(rowFailure());
+        if (!prepareImages(output,message,message.package)) return finishOutput(transferFailed());
+        void finishDownload(output,message.package);
+      }
+
+      if (message.type === "error") {
+        if (output?.agent || (message.requestId && message.requestId !== output?.requestId)) return;
+        if (message.cleanupIds?.length) return finishOutput("",{cleanupIds:message.cleanupIds});
+        if (message.cancelled || output?.stopped) {
+          if (output) receiveSlowest(output,message.slowest);
+          return finishCancelled(output);
+        }
+        finishOutput(message.message || t("status.error"));
+      }
+    };
+
+    function setBusy(nextBusy) {
+      isBusy = !!nextBusy;
+      el("previewExport").hidden = isBusy;
+      exportButton.disabled = isBusy || !selectionOk;
+      updatePreviewButton();
+      el("inspect").disabled = isBusy || !selectedId;
+      languageButton.disabled = isBusy;
+      modeInput.disabled = isBusy;
+      refreshOptions();
+      scaleInput.disabled = isBusy;
+    }
+
+    async function finishDownload(job,packageData) {
+      job.packing = true;
+      let delivery;
+      try {
+        const blob = await packageBlob(packageData,job);
+        if (output!==job) return;
+        if (job.stopped) return finishCancelled(job);
+        delivery = downloadDetails(job,packageData,blob.size);
+        downloadPackage(packageData,blob);
+      } catch (_) {
+        if (output===job) {
+          if (job.stopped) return finishCancelled(job);
+          finishOutput(tr("生成下载失败，请缩小范围或倍率。","Download failed. Reduce scope or scale."));
+        }
+        return;
+      }
+      finishOutput("",delivery);
+    }
+
+    function downloadDetails(job,packageData,bytes) {
+      const delivery = {...deliverySize(job,packageData,bytes),...job.summary};
+      for (const field of exportRowFields) {
+        const {owner,key}=exportRowField(packageData,field);
+        if (Array.isArray(owner?.[key])) countMetadata(delivery,field,owner[key]);
+      }
+      return delivery;
+    }
+
+    function downloadSummary({variables,styles,runs,missing,definitions,incomplete,reactions}) {
+      if (variables===undefined && definitions===undefined && reactions===undefined) return t("status.downloaded");
+      let text = tr("已下载","Downloaded");
+      if (variables!==undefined) {
+        text += tr("，变量 "+variables+" 项，样式 "+styles+" 项。"," · Variables "+variables+" · Styles "+styles);
+        if (runs) text += tr(" 文字 "+runs+" 段。"," · Text runs "+runs);
+        if (missing) text += tr(" 部分样式或引用不可用。"," · Some styles or references are unavailable");
+      }
+      if (definitions!==undefined) {
+        text += tr(" · 组件定义 "+definitions+" 项。"," · Component definitions "+definitions);
+        if (incomplete) text += tr(" 部分组件信息不完整。"," Some component data is incomplete.");
+      }
+      if (reactions!==undefined) text += tr(" · 原型交互 "+reactions+" 项。"," · Reactions "+reactions);
+      return text;
+    }
+
+    function downloadPackage(packageData,blob) {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const manifest = packageData.design || {};
+      anchor.href = url;
+      anchor.download = `${safeFileName(manifest.selectedNodeName || "figma")}_${safeFileName(manifest.selectedNodeId || "selection")}.figdesign.json`;
+      try {
+        document.body.appendChild(anchor);
+        anchor.click();
+      } finally {
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
+
+    function safeFileName(value) {
+      return String(value).replace(/[\\/:*?"<>|]/g, "_");
+    }
+
+    const tr = (zh,en) => language === "zh" ? zh : en;
+    let prefs = { recent:[], stars:[] };
+    let mini = false, windowChosen = false;
+    let batch = null, batchApproved = false, reviewKind = "", batchTimer;
+    let preferencesReady = false;
+    let index = { pages:[] }, canRotate = false, nodeIds = [], pendingKey;
+    // 检查只发往插件沙箱。每次刷新都有独立序号，迟到的回复不能覆盖新选区。
+    const inspectKeys = ["runs","variables","styles","issues"];
+    let selectedId = null, inspection = null, inspectSequence = 0, activeTab = "runs", inspectPage = 0;
+    let comparison = null;
+    let preview = null, previewSequence = 0, previewTimer, sliceReport = null;
+    function closePreview() {
+      closeSliceReport();
+      showFontSummary();
+      clearTimeout(previewTimer);
+      preview = null;
+      el("exportPreview").hidden = true;
+      updatePreviewButton();
+    }
+    // 仅用户主动预检后跟随选项更新。输入倍率时先作废旧回执，避免反复遍历大稿。
+    function requestPreview(delayed=false) {
+      if (isBusy || !selectedId) return;
+      clearTimeout(previewTimer);
+      const requestId = ++previewSequence;
+      preview = {requestId};
+      el("exportPreview").hidden = false;
+      el("previewDetail").hidden = true;
+      showFontSummary();
+      el("previewNote").textContent = "";
+      el("showSlices").hidden = el("showImages").hidden = true;
+      if (sliceReport && sliceReport.imagePage == null) drawSliceReport();
+      el("previewExport").textContent = tr("重新预检","Recheck");
+      el("previewExport").setAttribute("aria-expanded","true");
+      if (scaleInput.checkValidity?.() === false) {
+        showPreview({error:tr("请输入 0.01 至 4 之间的倍率。","Enter a scale between 0.01 and 4.")});
+        return;
+      }
+      el("previewSummary").setAttribute("data-error","false");
+      el("previewSummary").textContent = tr("正在计算导出范围…","Checking export scope…");
+      const run = ()=>{
+        if (preview?.requestId !== requestId) return;
+        const fontPage = sliceReport?.fontPage;
+        sendPluginMessage({type:"preview-export",requestId,includeSlices:!!sliceReport && fontPage == null && sliceReport.imagePage == null,
+          ...(fontPage == null ? {} : fontReportOptions(sliceReport)),...exportOptions()});
+      };
+      if (delayed) previewTimer = setTimeout(run,250);
+      else run();
+    }
+    const imageSize = bytes=>bytes<1048576 ? Math.ceil(bytes/1024)+" KiB" : (bytes/1048576).toFixed(1)+" MiB";
+    function showPreview(message) {
+      const data = message.estimate, summary = el("previewSummary");
+      el("showImages").textContent = tr("检查图片","Check images");
+      el("showImages").hidden = false;
+      summary.setAttribute("data-error",String(!data));
+      if (!data) {
+        summary.textContent = message.error || t("status.error");
+        return;
+      }
+      const size = imageSize;
+      el("showSlices").hidden = !data.layers;
+      el("showSlices").textContent = tr("查看大图","Top slices");
+      const largest = data.largest;
+      summary.textContent = tr(data.nodes+" 个可见节点 · "+data.layers+" 张切图",
+        data.nodes+" visible nodes · "+data.layers+" slices") +
+        (data.reference ? tr(" · 1 张参考图"," · 1 reference") : tr(" · 无参考图"," · No reference"));
+      el("previewDetail").hidden = false;
+      showFontSummary(message.fonts);
+      el("previewLargest").textContent = data.scale+"× · "+tr("最大图片 ","Largest image ")+largest.width+" × "+largest.height+" px";
+      el("previewVolume").textContent = tr("RGBA 约 ","RGBA ~")+size(data.rgbaBytes);
+      el("previewNote").textContent = tr("按未压缩像素合计。文件大小和内存峰值需实测。","Uncompressed total. File size and peak memory will differ.");
+      const reduced = data.reduced;
+      el("reduceScale").hidden = !reduced || reduced.rgbaBytes >= data.rgbaBytes;
+      if (!el("reduceScale").hidden) {
+        preview.reduced = reduced.scale;
+        el("reduceScale").textContent = tr("降至 ","Use ")+reduced.scale+"× · "+tr("约 ","~")+size(reduced.rgbaBytes);
+      }
+      // 仅在不改变切图范围的模式之间切换，不能把仅标记模式改为自动补齐。
+      const toggle = el("toggleReference");
+      toggle.hidden = !supportsContainerStrategy() || !data.layers || (data.reference && !data.referenceRgbaBytes);
+      if (!toggle.hidden) {
+        preview.nextMode = data.reference ? "noReference" : "markedThenAuto";
+        toggle.textContent = data.reference ? tr("只留切图 · 约 ","Slices only · ~")+size(data.rgbaBytes-data.referenceRgbaBytes)
+          : tr("恢复参考图","Add reference");
+      }
+    }
+    el("previewExport").onclick = ()=>multiSelection ? startMultiReport() : requestPreview();
+    el("closePreview").onclick = ()=>{closePreview();el("previewExport").focus();};
+    el("reduceScale").onclick = ()=>{
+      if (!preview?.reduced || isBusy) return;
+      scaleInput.value = String(preview.reduced);
+      requestPreview();
+    };
+    el("toggleReference").onclick = ()=>{
+      if (!preview?.nextMode || isBusy) return;
+      modeInput.value = preview.nextMode;
+      refreshOptions();
+      requestPreview();
+    };
+    scaleInput.oninput = ()=>{if (preview) requestPreview(true);};
+
+    // 图片检查单独发起，定位、还原和复制均使用明细请求号，避免与首页估算串用。
+    function activeReportId() {
+      return sliceReport?.imageRequest ?? preview?.requestId;
+    }
+    function reportLayerKind() {
+      return sliceReport.imagePage != null ? "image" : sliceReport.fontPage != null ? "font" : "slice";
+    }
+    function closeSliceReport() {
+      if (!sliceReport) return;
+      const images = sliceReport.imagePage != null;
+      const button = images ? "showImages" : sliceReport.fontPage == null ? "showSlices" : "showFonts";
+      sendPluginMessage({type:images ? "close-images" : button==="showSlices" ? "close-slices" : "close-fonts",
+        requestId:activeReportId(),nodeId:selectedId});
+      clearSliceCopy();
+      clearFontModes();
+      clearImageControls();
+      sliceReport = null;
+      el("sliceReport").hidden = true;
+      el("home").hidden = el("actions").hidden = false;
+      el("sliceList").textContent = el("sliceRoot").textContent = "";
+      el(el(button).hidden ? "previewExport" : button).focus();
+    }
+    function openPreviewReport(report) {
+      if (!preview || !selectedId || isBusy || batch || inspection || sliceReport) return;
+      sliceReport = report;
+      el("home").hidden = el("actions").hidden = true;
+      el("sliceReport").hidden = false;
+      refreshReport();
+      el("sliceBack").focus();
+    }
+    function refreshReport() {
+      if (sliceReport?.imagePage != null) requestImageReport();
+      else requestPreview();
+    }
+    function changeReportPage(delta) {
+      const key = sliceReport?.imagePage != null ? "imagePage" : "fontPage";
+      if (sliceReport?.[key] == null || el(delta<0 ? "fontPrev" : "fontNext").disabled) return;
+      sliceReport[key] += delta;
+      refreshReport();
+    }
+    function drawReportPager(data) {
+      el("fontPager").hidden = !(data?.pages>1);
+      el("fontPrev").textContent = tr("上一页","Previous");
+      el("fontNext").textContent = tr("下一页","Next");
+      el("fontPrev").disabled = !data?.page;
+      el("fontNext").disabled = !data || data.page+1 >= data.pages;
+      el("fontPage").textContent = data?.pages ? (data.page+1)+" / "+data.pages : "";
+      if (data?.pages) sliceReport[sliceReport.imagePage != null ? "imagePage" : "fontPage"] = data.page;
+    }
+    el("showSlices").onclick = ()=>openPreviewReport({});
+    el("showFonts").onclick = ()=>openPreviewReport({fontPage:0});
+    el("showImages").onclick = ()=>openPreviewReport({imagePage:0,imageTurn:0});
+    el("clearImageFilter").onclick = ()=>{if (sliceReport?.imageFilter) switchImageFilter();};
+    el("fontAll").onclick = ()=>switchFontList(false);
+    el("fontGroups").onclick = ()=>switchFontList(true);
+    el("fontPrev").onclick = ()=>changeReportPage(-1);
+    el("fontNext").onclick = ()=>changeReportPage(1);
+    el("sliceBack").onclick = closeSliceReport;
+    el("sliceRefresh").onclick = refreshReport;
+    el("sliceReport").onkeydown = event=>{if(event.key==="Escape") closeSliceReport();};
+    el("restoreView").onclick = ()=>moveToSlice();
+    el("slowOwner").onclick = ()=>moveRenderView("owner");
+    el("slowSource").onclick = ()=>moveRenderView("source");
+    el("slowRestore").onclick = ()=>moveRenderView("restore");
+
+    function moveToSlice(index) {
+      if (!sliceReport || sliceReport.waiting || sliceReport.imagePending || !preview) return;
+      clearSliceCopy();
+      sliceReport.waiting = true;
+      el("sliceStatus").setAttribute("data-error","false");
+      el("sliceStatus").textContent = tr("正在调整视图…","Adjusting view…");
+      const kind = reportLayerKind();
+      const type = index===undefined ? "restore-"+kind+"s" : "focus-"+kind;
+      const message = {type,requestId:activeReportId(),nodeId:selectedId,index};
+      if (kind==="image") message.turn = ++sliceReport.imageTurn;
+      sendPluginMessage(message);
+    }
+    function imageChangedMessage() {
+      return tr("图层或图片引用已变化，请刷新检查。","Layer or image reference changed. Refresh to check again.");
+    }
+    function updateSliceView(message) {
+      sliceReport.waiting = false;
+      if (message.error==="selection" || message.error==="stale") closeLayerDetail();
+      el("restoreView").disabled = !message.canRestore;
+      const status = el("sliceStatus");
+      status.setAttribute("data-error",String(!!message.error));
+      if (message.error) {
+        status.textContent = message.error==="busy" ? tr("插件正忙，请稍后再试。","Plugin busy. Try again shortly.") :
+          message.error==="stale" && sliceReport.imagePage != null ? imageChangedMessage() :
+          tr("无法定位，请检查选区并刷新。","Check the selection and refresh.");
+        return;
+      }
+      sliceReport.entries.forEach((entry,i)=>entry.setAttribute("aria-current",String(i===message.index)));
+      status.textContent = message.canRestore ? tr("已定位，返回时还原视图。","In view. Back restores your view.") :
+        tr("定位只移动视图，导出选区不变。","Locate moves the view and keeps your selection.");
+    }
+    let sliceCopySequence = 0;
+    function clearSliceCopy() {
+      sliceReport.copy = null;
+      el("sliceFallback").hidden = true;
+      el("sliceFallback").value = "";
+    }
+    function requestLayerId(index,rank,button) {
+      if (!sliceReport || sliceReport.waiting || sliceReport.imagePending || sliceReport.copy || !preview) return;
+      clearSliceCopy();
+      const copyId = ++sliceCopySequence;
+      sliceReport.copy = {copyId,index,rank,button};
+      el("sliceStatus").setAttribute("data-error","false");
+      el("sliceStatus").textContent = tr("正在核对图层…","Checking layer…");
+      const type = "copy-"+reportLayerKind()+"-id";
+      sendPluginMessage({type,requestId:activeReportId(),nodeId:selectedId,index,copyId});
+    }
+    // 点击、列表和行必须全部匹配。刷新、返回或切换选区后丢弃迟到的回执。
+    async function receiveLayerId(message) {
+      const copy = sliceReport.copy;
+      if (!copy || copy.started || copy.copyId!==message.copyId || copy.index!==message.index) return;
+      copy.started = true;
+      const status = el("sliceStatus"), field = el("sliceFallback");
+      if (message.error || typeof message.locator!=="string" || !/^F2U-N-[A-Z0-9-]+$/.test(message.locator)) {
+        sliceReport.copy = null;
+        if (message.error==="selection" || message.error==="stale") closeLayerDetail();
+        status.setAttribute("data-error","true");
+        status.textContent = message.error==="identity" ? tr("请返回并启用文件 ID。","Go back and enable IDs first.") :
+          message.error==="busy" ? tr("插件正忙，请稍后再试。","Plugin busy. Try again shortly.") :
+          message.error==="stale" && sliceReport.imagePage != null ? imageChangedMessage() :
+          tr("无法复制，请检查选区并刷新。","Cannot copy. Check the selection and refresh.");
+        return;
+      }
+      const copied = await writeClipboard(field,message.locator);
+      if (sliceReport?.copy!==copy) return;
+      sliceReport.copy = null;
+      const rank = copy.rank;
+      if (copied) {
+        const focused = document.activeElement===field;
+        clearSliceCopy();
+        if (focused) copy.button.focus({preventScroll:true});
+        status.textContent = tr("已复制第 "+rank+" 项的图层 ID","Copied layer ID for #"+rank);
+      } else {
+        status.textContent = tr("第 "+rank+" 项 · 请手动复制下方 ID","Copy the ID for #"+rank+" below manually");
+        field.select();
+      }
+    }
+    // 只在当前列表区分同名项。路径分段截断，让最近的父级始终可见。
+    function slicePath(row,rows) {
+      const path = inspectElement("div","","slice-path small");
+      const peers = rows.filter(other=>other.name===row.name);
+      if (peers.length>1) {
+        const ordinal = (peers.indexOf(row)+1)+"/"+peers.length;
+        path.append(inspectElement("span",tr("同名 ","Match ")+ordinal,"slice-peer"));
+      }
+      const parts = row.parents?.length ? row.parents :
+        [row.isRoot ? tr("选区本身","Selection") : tr("直属图层","Direct child")];
+      if (row.moreParents) path.append(inspectElement("span","… ›"));
+      parts.forEach((part,index)=>{
+        if (index) path.append(inspectElement("span","›"));
+        path.append(inspectElement("span",part,part.length<=5 ? "clip short" : "clip"));
+      });
+      path.title = (row.moreParents ? "… › " : "")+parts.join(" › ");
+      return path;
+    }
+    /** 行号用于界面提示，沙箱只接收当前回执内的序号。离开原列表后旧按钮失效。 */
+    function previewRowActions(item,index,rank,name,path,disabled=false) {
+      const locate = inspectElement("button",tr("定位","Locate"),"slice-button");
+      const actions = inspectElement("div","","slice-actions");
+      const label = " "+rank+" · "+name+" · "+(path.title || path.textContent);
+      const requestId = activeReportId();
+      const current = ()=>!disabled && activeReportId()===requestId && sliceReport?.entries[index]===item;
+      locate.type = "button";
+      locate.disabled = disabled;
+      locate.setAttribute("aria-label",locate.textContent+label);
+      locate.onclick = ()=>{if (current()) moveToSlice(index);};
+      actions.append(locate);
+      const copy = inspectElement("button",tr("复制 ID","Copy ID"),"flat slice-copy");
+      copy.type = "button";
+      copy.disabled = disabled;
+      copy.setAttribute("aria-label",copy.textContent+label);
+      copy.onclick = ()=>{if (current()) requestLayerId(index,rank,copy);};
+      actions.append(copy);
+      return actions;
+    }
+    function drawSliceReport(message) {
+      const list = el("sliceList"), data = message?.estimate;
+      clearSliceCopy();
+      list.textContent = "";
+      list.scrollTop = 0;
+      sliceReport.entries = [];
+      sliceReport.detail = null;
+      el("sliceRoot").textContent = selectionBox.textContent;
+      el("sliceBack").textContent = tr("返回","Back");
+      el("sliceRefresh").textContent = tr("刷新","Refresh");
+      el("sliceRefresh").disabled = !message;
+      const images = sliceReport.imagePage != null;
+      el("fontFoot").hidden = !images && sliceReport.fontPage == null;
+      el("sliceFoot").hidden = false;
+      el("restoreView").textContent = tr("还原视图","Restore view");
+      updateSliceView({canRestore:message?.canRestore});
+      if (images) return drawImageReport(message,list);
+      if (sliceReport.fontPage != null) return drawFontReport(message,list);
+      el("sliceTitle").textContent = tr("切图占用","Largest slices");
+      const rows = message?.slices || [], total = data && data.rgbaBytes-data.referenceRgbaBytes;
+      el("sliceSummary").textContent = !message ? tr("正在计算…","Calculating…") :
+        message.error || (!rows.length ? tr("没有可定位的切图。","No slices available.") :
+          tr("显示 "+rows.length+" / "+data.layers+" 张 · "+data.scale+"× · RGBA 约 "+imageSize(total)+" · 不含参考图",
+             "Showing "+rows.length+" / "+data.layers+" · "+data.scale+"× · RGBA ~"+imageSize(total)+" · Reference excluded"));
+      rows.forEach((row,i)=>{
+        const item = inspectElement("div","","slice-entry");
+        item.setAttribute("role","listitem");
+        const info = inspectElement("div","","slice-info");
+        const line = inspectElement("div","","row"), name = inspectElement("div",row.name,"slice-name grow");
+        name.title = row.name;
+        line.append(name,inspectElement("span",imageSize(row.rgbaBytes),"slice-bytes"));
+        const percent = row.rgbaBytes/total*100;
+        const track = inspectElement("div","","slice-track"), fill = inspectElement("div","","slice-fill");
+        fill.style.width = percent+"%";
+        track.append(fill);
+        const path = slicePath(row,rows);
+        info.append(line,path,inspectElement("div",row.width+" × "+row.height+" px · "+
+          (percent<0.1 ? "<0.1" : +percent.toFixed(1))+"%","small"),track);
+        const actions = previewRowActions(item,i,i+1,row.name,path);
+        item.append(inspectElement("span",String(i+1),"slice-rank"),info,actions);
+        list.append(item);
+        sliceReport.entries.push(item);
+      });
+    }
+    function closeInspection() {
+      if (!inspection) return;
+      comparison = null;
+      inspection = null;
+      el("home").hidden = el("actions").hidden = false;
+      el("inspection").hidden = true;
+      el("inspectRows").textContent = el("inspectName").textContent = el("inspectFilter").value = "";
+      el("inspectTabs").textContent = el("inspectSummary").textContent = "";
+      sendPluginMessage({type:"close-inspection"});
+      el("inspect").focus?.();
+    }
+    function startInspection(direction) {
+      if (!selectedId || isBusy || batch || sliceReport) return;
+      const previousRequest = inspection?.request;
+      if (!inspection) activeTab = "runs";
+      inspection = {request:++inspectSequence};
+      inspectPage = 0;
+      el("inspectFilter").value = "";
+      el("inspectName").textContent = selectionBox.textContent;
+      el("home").hidden = el("actions").hidden = true;
+      el("inspection").hidden = false;
+      drawInspection();
+      el("inspectBack").focus?.();
+      sendPluginMessage({type:"inspect-selection",request:inspection.request,nodeId:selectedId,
+        ...(direction ? {direction,previousRequest} : {})});
+    }
+    function inspectElement(tag,text,cls="") {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      node.className = cls;
+      return node;
+    }
+    function drawInspection() {
+      comparison = null;
+      const {report,error} = inspection;
+      el("inspectBack").textContent = tr("返回","Back");
+      el("inspectRefresh").textContent = tr("刷新","Refresh");
+      el("inspectRefresh").disabled = !report && !error;
+      el("inspectControls").hidden = !report;
+      el("inspectBatches").hidden = true;
+      el("inspectPager").hidden = true;
+      el("inspectRows").textContent = "";
+      const summary = el("inspectSummary");
+      summary.className = error ? "small attention" : "small";
+      if (!report) {
+        summary.textContent = !error ? tr("正在检查选区…","Inspecting selection…") :
+          error === "busy" ? tr("插件正在忙，请稍后刷新。","Plugin busy. Refresh shortly.") :
+          error === "limit" ? tr("引用或分段过多，请选择较小的图层。","Too many references or text runs. Select a smaller layer.") :
+          error === "selection" ? tr("选区已改变，请返回重新选择。","Selection changed. Go back and select a layer.") :
+          error === "changed" ? tr("图层顺序或范围已改变，请刷新后从头检查。","Layers changed. Refresh to restart the inspection.") :
+          tr("无法读取当前选区，请刷新重试。","Could not read selection. Refresh to retry.");
+        return;
+      }
+      if (report.offset || report.truncated) {
+        const start = report.offset || 0;
+        const range = (start+1)+"–"+(start+report.count);
+        el("inspectBatches").hidden = false;
+        el("batchEarlier").disabled = !start;
+        el("batchLater").disabled = !report.truncated;
+        el("batchEarlier").textContent = tr("上一批","Previous batch");
+        el("batchLater").textContent = tr("下一批","Next batch");
+        el("batchRange").textContent = tr("图层 "+range,"Layers "+range);
+        summary.textContent = tr("统计与搜索仅覆盖本批 "+report.count+" 个图层。","Counts and search cover this batch of "+report.count+" layers.");
+      } else summary.textContent = tr("已检查 " + report.count + " 个图层 · 按图层统计引用","Layers checked · " + report.count + " · References per layer");
+      const tabs = el("inspectTabs");
+      tabs.textContent = "";
+      const labels = [tr("文字","Text"),tr("变量","Variables"),tr("样式","Styles"),tr("待核对","Review")];
+      inspectKeys.forEach((key,i)=>{
+        const count = report[key].length;
+        const tab = inspectElement("button",labels[i]+" "+count,key==="issues" && count ? "attention" : "");
+        tab.setAttribute("aria-pressed",String(key===activeTab));
+        tab.onclick = ()=>{
+          activeTab = key;
+          inspectPage = 0;
+          el("inspectFilter").value = "";
+          drawInspection();
+          tabs.children[i].focus();
+        };
+        tabs.append(tab);
+      });
+      const hint = tr("搜索图层、名称或内容","Search layer, name or content");
+      el("inspectFilter").placeholder = hint;
+      el("inspectFilter").setAttribute("aria-label",hint);
+      drawInspectRows();
+    }
+    function colorHex(color) {
+      const channels = [color.r,color.g,color.b];
+      if (color.a != null && color.a !== 1) channels.push(color.a);
+      return "#" + channels.map(n=>Math.round(Math.min(1,Math.max(0,n))*255).toString(16).padStart(2,"0")).join("").toUpperCase();
+    }
+    // 按需向沙箱请求这一行的主题值。关闭或重绘列表时丢弃比较结果。
+    function addCompareButton(row,card,item) {
+      const label = tr("对比模式","Compare");
+      const button = inspectElement("button",label,"flat mode-toggle");
+      button.setAttribute("aria-expanded","false");
+      row.append(button);
+      const panel = inspectElement("div","","mode-list");
+      panel.hidden = true;
+      card.append(panel);
+      button.onclick = ()=>{
+        const previous = comparison;
+        if (previous) {
+          previous.panel.textContent = "";
+          previous.panel.hidden = true;
+          previous.button.textContent = label;
+          previous.button.setAttribute("aria-expanded","false");
+          comparison = null;
+          if (previous.button===button) return;
+        }
+        comparison = {button,panel,row:item.compareRow,kind:item.kind};
+        panel.hidden = false;
+        panel.textContent = tr("读取中…","Loading…");
+        button.textContent = tr("收起","Collapse");
+        button.setAttribute("aria-expanded","true");
+        sendPluginMessage({type:"inspect-modes",request:inspection.request,nodeId:selectedId,row:item.compareRow});
+      };
+    }
+    function showModes(message) {
+      const {panel,kind} = comparison;
+      if (message.error) {
+        panel.textContent = tr("报告已过期，请刷新。","Report expired. Refresh to retry.");
+        return;
+      }
+      const errors = {
+        cycle:tr("别名循环","Alias cycle"),depth:tr("别名超过 32 层","More than 32 links"),
+        type:tr("变量类型不一致","Type mismatch"),mode:tr("跨集合模式未知","Unknown collection mode"),
+        collection:tr("集合不可读","Collection unavailable"),alias:tr("目标变量不可读","Alias unavailable"),
+        value:tr("未提供该模式的值","Missing mode value"),unresolved:tr("实际值未解析","Actual value unavailable")
+      };
+      panel.textContent = "";
+      panel.append(inspectElement("div",tr("仅预览本集合的模式，其他集合沿用图层当前模式。",
+        "Preview only. Other collections keep their current modes."),"small"));
+      for (const mode of message.modes) {
+        const box = inspectElement("div","","mode-item"+(mode.current?" current":""));
+        const line = inspectElement("div","","row");
+        const hex = kind==="COLOR" && mode.value && colorHex(mode.value);
+        if (hex) {
+          const chip = inspectElement("span","","swatch");
+          chip.style.backgroundColor = hex;
+          line.append(chip);
+        }
+        line.append(inspectElement("span",mode.name+(mode.current?tr(" · 当前"," · Current"):"")));
+        if (mode.value !== undefined) line.append(inspectElement("span",hex || JSON.stringify(mode.value),"value"));
+        box.append(line);
+        for (const step of mode.path) box.append(inspectElement("div",
+          "↳ "+step.collection+" / "+step.name+" · "+step.mode+(step.remote?tr(" · 远程库"," · Library"):""),"small"));
+        if (mode.error) box.append(inspectElement("div",errors[mode.error],"small problem"));
+        panel.append(box);
+      }
+    }
+    // 设计内容按纯文字展示，色块只使用数值通道计算的颜色。
+    function inspectCard(item) {
+      const issue = {
+        mixed:tr("混合样式","Mixed styles"),shortened:tr("文字预览已截断","Text preview shortened"),
+        unavailable:tr("无法读取文字分段","Text runs unavailable"),collection:tr("无法读取集合","Collection unavailable"),
+        variable:tr("变量未解析","Unresolved variable"),alias:tr("别名目标不可用","Alias unavailable"),
+        style:tr("样式不可用","Style unavailable")
+      };
+      const color = item.kind==="COLOR" ? item.value : item.color;
+      const hex = color && colorHex(color);
+      const card = inspectElement("article","");
+      const row = inspectElement("div","","row");
+      if (hex) {
+        const swatch = inspectElement("span","","swatch");
+        swatch.style.backgroundColor = hex;
+        row.append(swatch);
+      }
+      const title = item.text !== undefined ? item.text.trim() || tr("空白字符","Whitespace") : item.name;
+      row.append(inspectElement("strong",title));
+      card.append(row);
+      let meta;
+      if (activeTab==="issues") meta = [issue[item.kind],item.detail];
+      else if (activeTab==="runs") meta = [item.name,item.start+"–"+item.end,item.style,
+        item.decoration==="UNDERLINE" && tr("下划线","Underline"),item.decoration==="STRIKETHROUGH" && tr("删除线","Strikethrough"),
+        item.hasLink && tr("链接","Link")];
+      else meta = [item.layer,item.collection,item.mode || item.kind,item.remote && tr("远程库","Library"),item.alias && "↳ "+item.alias];
+      const value = [item.font && item.font.family+" "+item.font.style,item.size && item.size+" px",
+        hex || (item.value !== undefined && JSON.stringify(item.value))].filter(Boolean).join(" · ");
+      if (value) card.append(inspectElement("div",value,"value"));
+      if (item.unresolved) card.append(inspectElement("div",issue.variable,"small problem"));
+      card.append(inspectElement("div",meta.filter(Boolean).join(" · "),"small"));
+      if (Number.isInteger(item.compareRow)) addCompareButton(row,card,item);
+      return card;
+    }
+    function drawInspectRows() {
+      comparison = null;
+      const list = el("inspectRows"), query = el("inspectFilter").value.trim().toLowerCase();
+      list.textContent = "";
+      list.scrollTop = 0;
+      const rows = inspection.report[activeTab].filter(item=>!query ||
+        [item.layer,item.name,item.text,item.style,item.kind,item.collection,item.mode,item.alias,item.detail,item.font?.family,
+          item.kind==="COLOR" && item.value ? colorHex(item.value) : item.value,item.color && colorHex(item.color)]
+          .join(" ").toLowerCase().includes(query));
+      const size = 24, pages = Math.ceil(rows.length / size);
+      el("inspectPager").hidden = pages < 2;
+      el("inspectPage").textContent = pages ? (inspectPage+1)+" / "+pages : "";
+      el("inspectPrev").textContent = tr("上一页","Previous");
+      el("inspectNext").textContent = tr("下一页","Next");
+      el("inspectPrev").disabled = !inspectPage;
+      el("inspectNext").disabled = inspectPage+1 >= pages;
+      if (!rows.length) list.append(inspectElement("div",query ? tr("没有匹配结果","No matches")
+        : activeTab==="issues" ? tr("没有待核对项","Nothing to review") :
+        tr("选区内未发现此类内容","No items of this type found"),"empty"));
+      rows.slice(size*inspectPage,size*(inspectPage+1)).forEach(item=>list.append(inspectCard(item)));
+    }
+    el("inspect").onclick = el("inspectRefresh").onclick = ()=>startInspection();
+    el("batchEarlier").onclick = ()=>startInspection(-1);
+    el("batchLater").onclick = ()=>startInspection(1);
+    el("inspectBack").onclick = closeInspection;
+    el("inspectFilter").oninput = ()=>{inspectPage=0;drawInspectRows();};
+    el("inspectPrev").onclick = ()=>{inspectPage--;drawInspectRows();};
+    el("inspectNext").onclick = ()=>{inspectPage++;drawInspectRows();};
+    el("inspection").onkeydown = event=>{if(event.key==="Escape") closeInspection();};
+
+    const currentPage = () => index.pages.find(page => page.pageId === index.currentPageId) || {};
+    function savePrefs() {
+      sendPluginMessage({type:"save-preferences",value:{...prefs,lang:language}});
+    }
+    function rememberPage() {
+      const id = currentPage().sourceId;
+      if (!preferencesReady || !id || prefs.recent[0] === id) return;
+      prefs.recent = [id,...prefs.recent.filter(item => item !== id)].slice(0,30);
+      savePrefs();
+    }
+    // 旧版会把默认的 mini:false 一并写入最近使用。仅将新版本的主动选择视为固定偏好。
+    function showMiniWhenReady() {
+      if (windowChosen || batch || inspection || preview || !preferencesReady || !bridgeState.connected || buildMismatch() || !index.fileId ||
+          !currentPage().sourceId || isBusy || !el("fallback").hidden) return;
+      windowChosen = true;
+      if (prefs.windowMode !== "full") setMini(true);
+    }
+    function setMini(active) {
+      if (active) closeMultiReport();
+      if (active) closeSliceReport();
+      if (active) closeInspection();
+      mini = !!active;
+      document.body.className = active ? "mini" : "";
+      sendPluginMessage({type:"mini",active:!!active});
+      renderWindowButton();
+    }
+    function renderWindowButton() {
+      el("mini").textContent = mini ? tr("展开面板","Expand") : tr("迷你窗","Mini window");
+      el("mini").hidden = !index.fileId && !mini;
+      el("miniHelp").hidden = true;
+      el("miniHelp").textContent = tr("点击「迷你窗」缩小面板，拖动标题栏即可移动。","Choose Mini window, then drag the title bar to move it.");
+      el("mini").title = mini ? tr("查看页面、连接与导出","Show pages, connection and export") : el("miniHelp").textContent;
+    }
+    function updateCompactStatus() {
+      el("compactDot").className = bridgeState.connected ? "dot connected" : "dot";
+      el("compactState").textContent = buildMismatch() ? tr("版本不一致","Build mismatch") : bridgeState.connected ? tr("已连接","Online") :
+        bridgeState.connecting ? t("bridge.connecting") : tr("未连接","Offline");
+    }
+    function renderSelection() {
+      el("copyNodes").disabled = !nodeIds.length || !index.fileId;
+      el("copyNodes").textContent = tr("复制选区","Copy nodes") + " (" + nodeIds.length + ")";
+    }
+    el("cancelExport").onclick = cancelOutput;
+    el("allowExport").onchange = () => {
+      if (!el("allowExport").checked && output?.agent) cancelOutput();
+      sendPluginMessage({type:"allow-export",enabled:el("allowExport").checked});
+    };
+    el("allowEdit").onchange = () => sendPluginMessage({type:"allow-edit",enabled:el("allowEdit").checked});
+    function reviewCommand() { return "review-"+reviewKind; }
+    // 展示计算后的相对位置，编号与计划中的 parent 下标一致。
+    function renderCreationReview() {
+      const n = batch.layers.length;
+      el("reviewTitle").textContent = tr("核对新增的 "+n+" 个图层","Review "+n+" new layers");
+      const target = tr("目标画框 ","Target ") + JSON.stringify(batch.nodeName) + " · " + batch.nodeId +
+        "\n" + batch.width + " × " + batch.height + tr(" · 已有 "+batch.childCount+" 个子层"," · "+batch.childCount+" existing children");
+      const lines = batch.layers.map((row,i)=>{
+        const parent = i ? tr("父层 #","Parent #")+row.parent : tr("目标画框","Target");
+        const title = "#"+i+" "+row.type+" "+JSON.stringify(row.name)+" ← "+parent;
+        const box = "\n("+row.x+", "+row.y+") · "+row.width+" × "+row.height+" · "+(row.fill || tr("透明","Transparent"));
+        if (row.type==="TEXT") return title+box+"\n"+JSON.stringify(row.fontFamily)+" "+JSON.stringify(row.fontStyle)+
+          " "+row.fontSize+" px\n"+JSON.stringify(row.text);
+        const style = tr(" · 圆角 "," · Radius ")+row.radius;
+        return title+box+style+(row.type==="FRAME" ? "\n"+row.layout+tr(" · 内边距 "," · Padding ")+row.padding+
+          tr(" · 间距 "," · Gap ")+row.gap : "");
+      });
+      el("changes").textContent = [target,...lines].join("\n\n");
+      el("batchNote").textContent = batchApproved
+        ? tr("已授权创建一次。切换选区或撤销授权可取消。","Approved once. Change selection or revoke to cancel.")
+        : tr("将追加到画框内，可能遮挡原有内容。仅本次有效，两分钟后过期。","Appends to the frame and may cover existing content. One use within two minutes.");
+      el("approveBatch").textContent = tr("授权本次创建","Approve creation");
+    }
+    // 资源按 ID 确认，保留同名组件的来源与变量。样式显示基准色，绑定后可能随模式变化。
+    function renderAdjustmentReview() {
+      const {action:a}=batch, source=a.source;
+      const lines=[tr("目标 ","Target ")+JSON.stringify(batch.nodeName)+" · "+batch.nodeId,
+        batch.width+" × "+batch.height];
+      function swatch(p) {
+        if (!p) return tr("无填充","No fill");
+        return p.color+" · "+Number((p.opacity*100).toFixed(2))+"%"+
+          (p.variableId ? tr(" · 变量 "," · Variable ")+p.variableId : "");
+      }
+      let note;
+      if (a.kind==="layout") {
+        el("reviewTitle").textContent=tr("核对布局调整","Review spacing");
+        const fields={gap:tr("间距","Gap"),top:tr("上边距","Top padding"),right:tr("右边距","Right padding"),
+          bottom:tr("下边距","Bottom padding"),left:tr("左边距","Left padding")};
+        lines.push(a.mode+tr(" · "+a.items+" 个子层参与布局"," · "+a.items+" items in flow"));
+        a.changes.forEach(c=>lines.push(fields[c.field]+"   "+c.before+" → "+c.after+" px"));
+        note=tr("子层将按新间距重新排列。","Children will reflow.");
+      } else if (a.kind==="instance") {
+        el("reviewTitle").textContent=tr("核对新增实例","Review instance");
+        lines.push(tr("主组件 ","Component ")+JSON.stringify(source.name)+" · "+source.id);
+        if (source.setId) lines.push(tr("组件集 ","Set ")+JSON.stringify(source.setName)+" · "+source.setId);
+        lines.push("("+a.x+", "+a.y+") · "+source.width+" × "+source.height);
+        note=tr("将在已有 "+a.childCount+" 个子层上方插入，可能遮挡内容。",
+          "Adds an instance above "+a.childCount+" children and may cover them.");
+      } else {
+        el("reviewTitle").textContent=tr("核对填充样式","Review fill style");
+        lines.push(tr("本地样式 ","Local style ")+JSON.stringify(source.name)+" · "+source.id,
+          "− "+swatch(a.before),"+ "+swatch(source.swatch));
+        note=tr("填充将关联到样式，颜色可能随模式变化。","The fill will follow the style and may vary by mode.");
+      }
+      el("changes").textContent=lines.join("\n");
+      el("batchNote").textContent=batchApproved
+        ? tr("已授权一次。切换选区或撤销授权可取消。","Approved once. Change selection or revoke to cancel.")
+        : note+tr(" 仅本次有效，两分钟后过期。"," One use within two minutes.");
+      el("approveBatch").textContent=tr("授权本次调整","Approve adjustment");
+    }
+    // 文本可能含换行或标签。按字符串展示，让每个图层的前后值都有明确边界。
+    function renderEditReview() {
+      el("review").hidden = !batch;
+      renderPermissionState();
+      if (!batch) { el("changes").textContent = ""; return; }
+      el("approveBatch").hidden = batchApproved;
+      el("dismissBatch").textContent = batchApproved ? tr("撤销授权","Revoke") : tr("拒绝","Dismiss");
+      if (reviewKind==="create") return renderCreationReview();
+      if (reviewKind==="adjust") return renderAdjustmentReview();
+      const n = batch.changes.length;
+      el("reviewTitle").textContent = tr("核对 " + n + " 项修改","Review " + n + " changes");
+      el("changes").textContent = batch.changes.map((c,i)=>
+        (i+1) + ". " + JSON.stringify(c.nodeName) + " · " + c.nodeId + " · " + (c.field==="name" ? tr("图层名","Name") : tr("文字","Text")) +
+        "\n− " + JSON.stringify(c.before) + "\n+ " + JSON.stringify(c.after)).join("\n\n");
+      el("batchNote").textContent = batchApproved
+        ? tr("已授权，等待 AI 应用。切换选区或撤销授权可取消。","Approved. Waiting for AI to apply. Change selection or revoke to cancel.")
+        : tr("仅允许 AI 应用以上修改一次。预览两分钟后失效。","Allow only these changes once. Preview expires after two minutes.");
+      el("approveBatch").textContent = tr("授权本批修改","Approve batch");
+    }
+    el("approveBatch").onclick = () => batch && sendPluginMessage({type:reviewCommand(),planId:batch.planId,approved:true});
+    el("dismissBatch").onclick = () => batch && sendPluginMessage({type:reviewCommand(),planId:batch.planId,approved:false});
+    // 迷你窗也显示高于只读的授权，避免缩小窗口后忘记当前权限。
+    function renderPermissionState() {
+      const result = [];
+      if (el("allowExport").checked) result.push(tr("可导出","Export"));
+      if (el("allowEdit").checked) result.push(tr("可编辑一次","Edit ×1"));
+      if (batch) result.push(!batchApproved ? tr("待核对","Review") :
+        reviewKind==="create" ? tr("可创建一次","Create ×1") :
+        reviewKind==="adjust" ? tr("可调整一次","Adjust ×1") : tr("可改一批","Batch ×1"));
+      el("compactAccess").textContent = result.join(" · ");
+    }
+    // 仅当前画框可沿用裁剪选择。切换到纯切图时不携带隐藏的选项。
+    function updateFrameReference() {
+      el("referenceOption").hidden = !selectedId || el("selectionType").textContent !== "FRAME" || modeInput.value === "noReference";
+      el("frameReference").disabled = isBusy;
+    }
+
+    function refreshOptions() {
+      updateFrameReference();
+      const preview = modeInput.value === "referenceOnly";
+      containerStrategyInput.disabled = isBusy || !supportsContainerStrategy();
+      el("backdrop").disabled = isBusy || preview;
+      el("includeDesignSystem").disabled = isBusy;
+      el("includeComponents").disabled = isBusy;
+      el("includePrototype").disabled = isBusy;
+      el("backdropHelp").textContent = preview ? tr("仅生成参考图，不包含独立切图。","Reference only. No individual slices.")
+        : el("backdrop").value === "separate"
+          ? tr("保留模糊参数，适合需要透出实时画面的界面。","Keep blur settings for live content behind the UI.")
+          : tr("模糊切图包含原稿背后的画面，适合静态界面。","Blurred slices include the original background.");
+    }
+    modeInput.onchange = containerStrategyInput.onchange = el("backdrop").onchange = el("frameReference").onchange = ()=>{
+      refreshOptions();
+      if (preview) requestPreview();
+    };
+    function renderIds() {
+      if (!preview) closePreview();
+      el("closePreview").title = tr("关闭预检","Close preflight");
+      el("closePreview").setAttribute("aria-label",el("closePreview").title);
+      renderEditReview();
+      el("inspect").textContent = tr("检查","Inspect");
+      el("inspect").title = tr("检查选区的变量、样式和文字","Inspect variables, styles and text in the selection");
+      if (inspection) drawInspection();
+      refreshOptions();
+      el("exportLabel").textContent = tr("允许 AI 导出设计包","Allow AI export");
+      el("editLabel").textContent = tr("允许 AI 编辑当前选区一次","Allow one selection edit");
+      const page = currentPage();
+      el("current").textContent = page.pageName || tr("当前页","Current page");
+      el("current").title = page.pageName || "";
+      el("copyPage").textContent = tr("复制 Page ID","Copy Page ID");
+      el("copyPage").hidden = !page.sourceId && !mini;
+      el("pageCode").textContent = page.sourceId || "";
+      el("pageCode").title = page.sourceId || "";
+      el("copyPage").disabled = el("favorite").disabled = !page.sourceId;
+      el("enable").hidden = !!index.fileId;
+      el("enable").textContent = tr("启用文件 ID","Enable IDs");
+      el("identityHelp").textContent = !index.fileId ? tr("首次启用将在文件中保存一个随机标识，需要编辑权限。","Enabling IDs saves a random identifier in this document. Edit access required.") : "";
+      el("rotateHelp").textContent = canRotate ? tr("如果这是文件副本，请先为副本换号。","Assign a new ID to a duplicated file first.") : "";
+      el("copyFile").hidden = el("library").hidden = el("copyNodes").hidden = el("favorite").hidden = !index.fileId;
+      el("copyFile").textContent = tr("复制文件 ID","Copy file ID");
+      el("copyFile").disabled = !index.fileId;
+      el("copyFile").title = index.fileId || "";
+      el("rotate").hidden = !canRotate;
+      el("rotate").textContent = tr("为此副本换号","Assign this copy a new ID");
+      el("favorite").textContent = prefs.stars.includes(page.sourceId) ? tr("★ 已收藏","★ Saved") : tr("☆ 收藏","☆ Save");
+      el("browse").textContent = tr("更多页面与文件 ID","Browse pages and file ID");
+      renderWindowButton();
+      el("copyBatch").textContent = tr("批量复制","Copy IDs");
+      el("refreshIds").textContent = tr("刷新","Refresh");
+      el("filter").querySelectorAll("option").forEach((opt,i) => {
+        opt.textContent = [tr("全部页面","All pages"),tr("收藏","Favorites"),tr("最近使用","Recents")][i];
+      });
+      renderSelection();
+      renderPages();
+    }
+    // 收藏和筛选会重绘列表，按文件保存勾选，避免跨文件复制。
+    const selectedPages = new Set();
+    function renderPages() {
+      const filter = el("filter").value;
+      const pages = index.pages.filter(p => p.sourceId);
+      const lookup = new Map(pages.map(p => [p.sourceId,p]));
+      const list = filter === "recent" ? prefs.recent.map(id => lookup.get(id)).filter(Boolean) :
+        filter === "star" ? pages.filter(p => prefs.stars.includes(p.sourceId)) : pages;
+      el("pages").textContent = list.length ? "" : tr("暂无页面","No pages");
+      for (const id of selectedPages) if (!lookup.has(id)) selectedPages.delete(id);
+      renderBatch();
+      for (const p of list) {
+        const row = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.value = p.sourceId;
+        check.checked = selectedPages.has(p.sourceId);
+        check.onchange = () => {
+          if (check.checked) selectedPages.add(p.sourceId);
+          else selectedPages.delete(p.sourceId);
+          renderBatch();
+        };
+        const name = document.createElement("span");
+        name.className = "grow";
+        name.textContent = (prefs.stars.includes(p.sourceId) ? "★ " : "") + p.pageName;
+        name.title = p.sourceId;
+        const copy = document.createElement("button");
+        copy.textContent = tr("复制","Copy");
+        copy.className = "secondary";
+        copy.onclick = () => copyIds([p.sourceId],true);
+        row.append(check,name,copy);
+        el("pages").append(row);
+      }
+    }
+    const checked = () => [...selectedPages];
+    function renderBatch() {
+      const count = selectedPages.size;
+      el("copyBatch").disabled = count === 0;
+      el("copyBatch").textContent = tr("批量复制","Copy IDs") + (count ? " (" + count + ")" : "");
+    }
+    // 使用当前可见面板中的文本框，异步剪贴板返回后由调用方复核界面状态。
+    async function writeClipboard(fallback,value) {
+      fallback.value = value;
+      fallback.hidden = false;
+      fallback.select();
+      try { if (document.execCommand("copy")) return true; } catch (error) {}
+      try { await navigator.clipboard.writeText(value); return true; } catch (error) { return false; }
+    }
+    async function copyIds(ids, remember) {
+      if (!ids.length || !ids[0]) return;
+      const fallback = el("fallback");
+      const copied = await writeClipboard(fallback,ids.join("\n"));
+      fallback.hidden = copied;
+      el("copyNotice").textContent = copied ? tr("已复制","Copied") + " × " + ids.length :
+        tr("请手动复制下方 ID","Copy the selected IDs manually");
+      if (!copied) { setMini(false); fallback.select(); }
+      if (remember && copied) {
+        prefs.recent = [...new Set([...ids,...prefs.recent])].slice(0,30);
+        savePrefs();
+        renderPages();
+      }
+    }
+    el("copyPage").onclick = () => copyIds([currentPage().sourceId],true);
+    el("copyFile").onclick = () => copyIds([index.fileId]);
+    el("copyNodes").onclick = () => copyIds(nodeIds);
+    el("copyBatch").onclick = () => copyIds(checked(),true);
+    el("filter").onchange = renderPages;
+    el("refreshIds").onclick = () => sendPluginMessage({type:"refresh-selection"});
+    el("mini").onclick = () => {
+      windowChosen = true;
+      setMini(!mini);
+      prefs.windowMode = mini ? "mini" : "full";
+      savePrefs();
+    };
+    el("favorite").onclick = () => {
+      const id = currentPage().sourceId;
+      prefs.stars = prefs.stars.includes(id) ? prefs.stars.filter(v => v !== id) : [id,...prefs.stars];
+      savePrefs();
+      renderIds();
+    };
+    el("enable").onclick = el("rotate").onclick = () => {
+      pendingKey = index.fileKey;
+      el("confirmId").hidden = false;
+      el("warning").textContent = index.fileId ?
+        tr("仅对副本执行。换号后旧 ID 与导入历史将不再指向此文件。","Copies only. Existing IDs and import history will no longer refer to this document.") :
+        tr("允许在文档根节点写入一个文件标识？","Save a file identifier on the document root?");
+      el("agree").textContent = tr("确认","Confirm");
+      el("cancelId").textContent = tr("取消","Cancel");
+    };
+    el("cancelId").onclick = () => { el("confirmId").hidden = true; };
+    el("agree").onclick = () => {
+      el("confirmId").hidden = true;
+      sendPluginMessage({type:"id-enable",previous:pendingKey});
+    };
+    languageButton.onclick = savePrefs;
+    updateBridgeStatus();
+    applyLanguage(language);
+    sendPluginMessage({ type: "load-pairing" });
+  </script>
+</body>
+</html>
