@@ -4,7 +4,7 @@
 
 FigmaBridge connects a Figma Desktop plugin to a local Model Context Protocol (MCP) server. Use it to inspect a design, export a frame with its PNG assets, or review an AI-proposed change before it reaches the canvas. A Node.js application can also read a saved package offline.
 
-**Development preview.** Install from source. There is no tagged release yet. The plugin, CLI and MCP server live in this repository. [Figma2Unity](https://github.com/FRZ5201314/Figma2Unity) is an optional, separately versioned consumer. Check that your consumer supports `.figdesign.json` v1 before importing.
+**FigmaBridge 0.1.0** includes the desktop plugin, CLI and local MCP service. [Figma2Unity 0.8.0](https://github.com/FRZ5201314/Figma2Unity) is an optional consumer of `.figdesign.json` v1. Other applications can read the same files.
 
 ## Choose a workflow
 
@@ -15,13 +15,15 @@ FigmaBridge connects a Figma Desktop plugin to a local Model Context Protocol (M
 | Let an AI assistant inspect a design | The plugin, a paired local service and an MCP client | Tools for selection, pages, layers, components, styles and export estimates |
 | Change a design | A connected plugin and approval for the exact operation | Reviewed text edits, new editable layers or supported layout and style changes |
 
-## Get started
+## Install the plugin for manual export
 
-Run these commands from a terminal with Git, Node.js 20 or later and npm installed.
+Extract `FigmaBridge-Plugin-v0.1.0.zip` to a permanent folder. In Figma Desktop choose **Plugins → Development → Import plugin from manifest** and select the extracted `manifest.json`. Open a frame and run FigmaBridge. Manual export needs no Node.js or pairing. Keep the files together when upgrading.
+
+## Set up the MCP service from source
+
+From the root of the 0.1.0 source tree, run these commands with Node.js 20 or later and npm. You can also extract `FigmaBridge-Source-v0.1.0.zip` and use its project folder.
 
 ```sh
-git clone https://github.com/FRZ5201314/FigmaBridge.git
-cd FigmaBridge
 npm ci --ignore-scripts
 node src/cli.js setup
 node src/cli.js doctor

@@ -1,4 +1,4 @@
-# FigmaBridge 设计包 v1 草案
+# FigmaBridge 设计包 v1
 
 ## 责任和版本
 

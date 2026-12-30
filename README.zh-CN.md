@@ -4,7 +4,7 @@
 
 FigmaBridge 通过本地 MCP 服务把 Figma 桌面插件接入 AI 助手。你可以让助手整理页面、检查缺失字体、估算切图体积，也可以在面板里审核修改计划。只需要交付设计时，直接选中一个画框，手动导出带图层、坐标和 PNG 的完整设计包即可。
 
-**当前为源码开发预览版，尚未发布正式版本。** 插件、命令行和 MCP 服务都在本仓库，无需游戏引擎。[Figma2Unity](https://github.com/FRZ5201314/Figma2Unity) 是独立维护的消费端。导入前请核对实际安装的版本是否支持 `.figdesign.json` v1。
+**FigmaBridge 0.1.0** 包含桌面插件、命令行和本机 MCP 服务，无需游戏引擎。[Figma2Unity 0.8.0](https://github.com/FRZ5201314/Figma2Unity) 可以导入 `.figdesign.json` v1，其他应用也可独立解析同一文件。
 
 ## 选择使用方式
 
@@ -15,13 +15,15 @@ FigmaBridge 通过本地 MCP 服务把 Figma 桌面插件接入 AI 助手。你�
 | 让 AI 读取设计 | 插件、已配对的本机服务和 MCP 客户端 | 选区、页面、图层、组件、样式及导出预检 |
 | 让 AI 调整设计 | 已连接的插件与本次操作授权 | 审核后修改文案、创建可编辑图层或调整支持的布局与样式 |
 
-## 快速开始
+## 手动导出用的插件安装包
 
-安装 Git、Node.js 20 或更高版本和 npm 后，在终端执行以下命令。
+将 `FigmaBridge-Plugin-v0.1.0.zip` 解压到固定目录。打开 Figma Desktop 的 **Plugins → Development → Import plugin from manifest**，选取解压后的 `manifest.json`。选中一个画框并运行 FigmaBridge 即可手动导出，无需 Node.js 和配对。升级时请一起更新目录内的所有文件。
+
+## 从源码安装 MCP 服务
+
+准备 Node.js 20 或更高版本和 npm。在 0.1.0 源码根目录执行以下命令。也可解压 `FigmaBridge-Source-v0.1.0.zip` 后进入项目目录。
 
 ```sh
-git clone https://github.com/FRZ5201314/FigmaBridge.git
-cd FigmaBridge
 npm ci --ignore-scripts
 node src/cli.js setup
 node src/cli.js doctor
