@@ -2,11 +2,24 @@
 
 [English](README.md) · [详细操作指南](docs/guide.zh-CN.md) · [设计包 v1](docs/protocol.md) · [安装与恢复](docs/install-recovery.md) · [MIT 许可](LICENSE)
 
-FigmaBridge 通过本地 MCP 服务把 Figma 桌面插件接入 AI 助手。你可以让助手整理页面、检查缺失字体、估算切图体积，也可以在面板里审核修改计划。只需要交付设计时，直接选中一个画框，手动导出带图层、坐标和 PNG 的完整设计包即可。
+从 Figma Desktop 导出一份包含图层、坐标和 PNG 的 `.figdesign.json`。手动交付只需桌面插件。需要 AI 检查图层、批量预检或审核设计修改时，再安装本机 MCP 服务。
 
-**FigmaBridge 0.1.0** 包含桌面插件、命令行和本机 MCP 服务，无需游戏引擎。[Figma2Unity 0.8.0](https://github.com/FRZ5201314/Figma2Unity) 可以导入 `.figdesign.json` v1，其他应用也可独立解析同一文件。
+**[下载桌面插件 0.1.0](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Plugin-v0.1.0.zip)**　·　[AI 服务与源码](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Source-v0.1.0.zip)　·　[发布说明](https://github.com/FRZ5201314/FigmaBridge/releases/tag/v0.1.0)
 
-## 选择使用方式
+## 从选区到设计包
+
+1. 将插件 ZIP 完整解压到固定目录。在 **Plugins → Development → Import plugin from manifest** 中选择 `manifest.json`，保留同目录的 `code.js` 与 `ui.html`。
+2. 选中一个画框，运行 **FigmaBridge**。核对选区名称与倍率，点击 **导出预检**，查看切图数量、最大尺寸和缺失字体。预估体积按未压缩像素计算。
+3. 点击 **导出设计包**。手动导出无需配对，可保持两个 AI 权限关闭。将完整 JSON 交给 [Figma2Unity 0.8.0](https://github.com/FRZ5201314/Figma2Unity/releases/tag/v0.8.0) 或其他支持[设计包 v1](docs/protocol.md) 的工具。
+
+| 选择画框，检查导出设置 | 预检切图和字体 |
+|:---:|:---:|
+| ![离线模式，已选择下载面板](docs/images/export-zh.webp) | ![预检面板显示一个缺字体的文字图层](docs/images/preflight-zh.webp) |
+
+图中是正式插件面板与[公开样例](examples/progress.figdesign.json)的模拟选区。示例包含 9 个节点、7 个切图图层、8 张 PNG，其中一张用于进度条填充状态。要逐像素验收其他画框，请导出 1× 画框参考图。
+
+<details>
+<summary>如何选择手动导出、命令行或 AI 助手</summary>
 
 | 想做什么 | 需要什么 | 得到什么 |
 | --- | --- | --- |
@@ -15,9 +28,7 @@ FigmaBridge 通过本地 MCP 服务把 Figma 桌面插件接入 AI 助手。你�
 | 让 AI 读取设计 | 插件、已配对的本机服务和 MCP 客户端 | 选区、页面、图层、组件、样式及导出预检 |
 | 让 AI 调整设计 | 已连接的插件与本次操作授权 | 审核后修改文案、创建可编辑图层或调整支持的布局与样式 |
 
-## 手动导出用的插件安装包
-
-将 `FigmaBridge-Plugin-v0.1.0.zip` 解压到固定目录。打开 Figma Desktop 的 **Plugins → Development → Import plugin from manifest**，选取解压后的 `manifest.json`。选中一个画框并运行 FigmaBridge 即可手动导出，无需 Node.js 和配对。升级时请一起更新目录内的所有文件。
+</details>
 
 ## 从源码安装 MCP 服务
 
