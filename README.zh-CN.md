@@ -2,45 +2,78 @@
 
 [English](README.md) · [详细操作指南](docs/guide.zh-CN.md) · [设计包 v1](docs/protocol.md) · [安装与恢复](docs/install-recovery.md) · [MIT 许可](LICENSE)
 
-从 Figma Desktop 导出一份包含图层、坐标和 PNG 的 `.figdesign.json`。手动交付只需桌面插件。需要 AI 检查图层、批量预检或审核设计修改时，再安装本机 MCP 服务。
+**让 AI 通过本机 Figma Desktop 插件读取、修改和导出设计稿。** 用自然语言请智能体检查当前选区、预览一组文案修改，或把画框连同切图打包交付。插件通过本机 MCP 服务连接智能体，使用它无需安装 Unity。
 
-**[下载桌面插件 0.1.0](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Plugin-v0.1.0.zip)**　·　[AI 服务与源码](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Source-v0.1.0.zip)　·　[发布说明](https://github.com/FRZ5201314/FigmaBridge/releases/tag/v0.1.0)
+| 迷你窗 · 核对连接并复制 Page ID | 导出中 · 查看进度或取消 |
+|:---:|:---:|
+| <img src="docs/images/mini-zh.webp" width="320" alt="迷你窗已连接，显示示例页面名称和复制 Page ID 按钮"> | <img src="docs/images/mini-export-zh.webp" width="320" alt="迷你窗显示 PNG 数量、体积、进度和取消导出按钮"> |
 
-## 从选区到设计包
+正式插件界面，使用模拟页面和进度。已有文件 ID 时可点 **迷你窗**。首次 **启用文件 ID** 会在当前文件中保存随机标识，需要编辑权限。只检查当前选区可以跳过这一步。
 
-1. 将插件 ZIP 完整解压到固定目录。在 **Plugins → Development → Import plugin from manifest** 中选择 `manifest.json`，保留同目录的 `code.js` 与 `ui.html`。
-2. 选中一个画框，运行 **FigmaBridge**。核对选区名称与倍率，点击 **导出预检**，查看切图数量、最大尺寸和缺失字体。预估体积按未压缩像素计算。
-3. 点击 **导出设计包**。手动导出无需配对，可保持两个 AI 权限关闭。将完整 JSON 交给 [Figma2Unity 0.8.0](https://github.com/FRZ5201314/Figma2Unity/releases/tag/v0.8.0) 或其他支持[设计包 v1](docs/protocol.md) 的工具。
+## 安装方式一 · 把仓库链接发给智能体
+
+将下面这段话发给能在本机执行命令、配置 MCP 的智能体。你负责最后的插件导入、配对和授权。
+
+```text
+请帮我安装 https://github.com/FRZ5201314/FigmaBridge
+检查 Git、Node.js 20+ 和 npm，克隆到固定目录，已有检出时保留本地修改。
+在仓库根目录依次运行 npm ci --ignore-scripts、node src/cli.js setup 和 node src/cli.js doctor。
+把 setup 输出的 figmabridge 配置合并到我的 MCP 客户端，保留其他配置。
+告诉我 dist/manifest.json 的绝对路径和配对步骤。不要读取配对码或操作设计稿。
+```
+
+完成后跳到[连接插件](#连接插件)。
+
+## 安装方式二 · 手动快速开始
+
+安装 Git、Node.js 20+ 和 npm 后，在固定目录执行以下命令。
+
+```sh
+git clone https://github.com/FRZ5201314/FigmaBridge.git
+cd FigmaBridge
+npm ci --ignore-scripts
+node src/cli.js setup
+node src/cli.js doctor
+```
+
+`setup` 构建插件并打印带绝对路径的 MCP 配置。将 `figmabridge` 条目合并到客户端配置，需要重新查看时运行 `node src/cli.js config`。首次连接前 `doctor` 显示服务离线属正常情况。
+
+### 连接插件
+
+两种安装方式都在这里完成连接。下列命令在仓库根目录运行。
+
+1. 重启 MCP 客户端。在 Figma Desktop 的 **Plugins → Development → Import plugin from manifest** 中选择 `dist/manifest.json`。已导入同 ID 插件时先核对路径。
+2. 在允许访问的文件里选中一个画框，运行 **FigmaBridge**，展开 **AI Bridge**。在本机交互终端运行 `node src/cli.js pair`，Windows 和 macOS 会自动复制配对信息。只把配对信息粘贴到插件中，点击连接并保持插件打开。请勿把配对信息发给智能体。
+3. 运行 `node src/cli.js doctor` 确认已连接。保持编辑和导出权限关闭，先试一次只读请求。
+
+> 调用 `figma_status` 和 `figma_get_selection` 核对当前页面与选区，再调用 `figma_preflight_export`，设置 `fontGroupLimit=20` 和 `sliceLimit=3`，列出缺失字体和最大的三张切图。不要渲染、导出或修改。
+
+- **修改**　让 AI 先预览，例如“把选中按钮里的文案改成‘立即下载’，只给我预览”。在插件中核对目标与变更，再授权应用一次。预览 120 秒后过期。
+- **导出**　确认画框范围后，单独开启 **允许 AI 导出设计包**。`figma_export_design` 返回本机 `.figdesign.json` 路径。用完可关闭权限。
+- **数据范围**　插件与服务通过本机回环地址通信。MCP 客户端可能向模型服务发送工具结果，处理业务稿前请检查客户端设置。
+
+## 与 Figma 官方 MCP 的区别
+
+| 工作流 | FigmaBridge | [官方桌面端](https://developers.figma.com/docs/figma-mcp-server/local-server-installation/) | [官方远程端](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/) |
+| --- | --- | --- | --- |
+| 连接 | Figma Desktop 开发插件与本机服务配对，客户端使用 stdio | 在桌面端 Dev Mode 启用本机 HTTP 服务，需符合条件的 Dev 或 Full 席位 | 登录 Figma，连接托管服务，无需启动桌面端 |
+| 读取 | 当前选区、页面和画框，检查图层、缺失字体与切图 | 选区或链接，获取设计上下文、元数据和截图 | 用链接定位文件或图层，获取设计上下文、变量和组件信息 |
+| 修改画布 | 预览后单次授权，可改文案、创建图层、调整部分布局与样式 | 不支持写入画布 | 支持 [`use_figma` 写入画布](https://developers.figma.com/docs/figma-mcp-server/write-to-canvas/)，取决于客户端、账号权限和文件编辑权限 |
+| 交付 | 单个 [v1 设计包](docs/protocol.md) 包含节点树、边界和 PNG，可离线交接与比较版本 | 为代码实现提供上下文、截图和本地素材 | 提供设计上下文、素材及可用的 Code Connect 映射 |
+
+需要在插件里逐次确认修改、向下游交付完整设计包时，选 FigmaBridge。想直接从链接获取实现代码所需的上下文，可先看[官方工具清单](https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/)。
+
+## 只需手动导出
+
+**[下载插件 0.1.0](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Plugin-v0.1.0.zip)** · [源码与 MCP 服务](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Source-v0.1.0.zip) · [发布说明](https://github.com/FRZ5201314/FigmaBridge/releases/tag/v0.1.0)
+
+完整解压插件 ZIP，保留同目录的 `code.js` 和 `ui.html`，按上面的开发插件菜单导入解压目录中的 `manifest.json`。选择画框，运行插件，检查倍率，点击 **导出预检**，再点 **导出设计包**。手动导出无需 Node.js 或配对。将完整 JSON 交给 [Figma2Unity 0.8.1](https://github.com/FRZ5201314/Figma2Unity/releases/tag/v0.8.1) 或其他 v1 读取工具。
 
 | 选择画框，检查导出设置 | 预检切图和字体 |
 |:---:|:---:|
 | ![离线模式，已选择下载面板](docs/images/export-zh.webp) | ![预检面板显示一个缺字体的文字图层](docs/images/preflight-zh.webp) |
 
 图中是正式插件面板与[公开样例](examples/progress.figdesign.json)的模拟选区。示例包含 9 个节点、7 个切图图层、8 张 PNG，其中一张用于进度条填充状态。要逐像素验收其他画框，请导出 1× 画框参考图。
-
-<details>
-<summary>如何选择手动导出、命令行或 AI 助手</summary>
-
-| 想做什么 | 需要什么 | 得到什么 |
-| --- | --- | --- |
-| 体验样例、比较两版设计 | Node.js 20+ 和 npm | 不用打开 Figma 就能查看本地报告 |
-| 手动导出一个画框 | 在 Figma Desktop 中安装构建好的插件 | 包含节点树、图层边界和 PNG 的 JSON 文件 |
-| 让 AI 读取设计 | 插件、已配对的本机服务和 MCP 客户端 | 选区、页面、图层、组件、样式及导出预检 |
-| 让 AI 调整设计 | 已连接的插件与本次操作授权 | 审核后修改文案、创建可编辑图层或调整支持的布局与样式 |
-
-</details>
-
-## 从源码安装 MCP 服务
-
-准备 Node.js 20 或更高版本和 npm。在 0.1.0 源码根目录执行以下命令。也可解压 `FigmaBridge-Source-v0.1.0.zip` 后进入项目目录。
-
-```sh
-npm ci --ignore-scripts
-node src/cli.js setup
-node src/cli.js doctor
-```
-
-`setup` 生成 `dist/manifest.json` 并打印带绝对路径的 MCP 配置。`doctor` 检查构建产物和依赖。首次配对前，本机服务显示离线属正常情况。
 
 ### 先在本地试一个样例
 
@@ -50,24 +83,6 @@ node examples/inspect.js examples/progress.figdesign.json
 ```
 
 [下载进度面板](examples/progress.figdesign.json) 含 9 个节点、7 个导出图层和 8 张 PNG。可以对照按钮内的文字、滑块填充图和百分比字段。[读取示例](examples/inspect.js) 展示了普通应用如何离线解析坐标和素材。
-
-### 手动导出画框
-
-1. 在 Figma Desktop 选择 **Plugins → Development → Import plugin from manifest**，打开生成的 `dist/manifest.json`。如果以前导入过同一 ID 的开发插件，先核对清单路径。
-2. 打开有权使用的设计稿，单选一个画框并运行 **FigmaBridge**。在面板中核对选区、倍率、缺失字体和最大切图。
-3. 点击 **导出设计包**。静态画面可选择保留原稿背景。只有接收端支持实时处理时才分离背景效果。手动导出无需配对。
-
-### 接入 AI 助手
-
-1. 将 `node src/cli.js config` 输出的配置合并到 MCP 客户端，然后重启客户端。从仓库根目录运行且支持项目级配置的客户端也可直接使用 [项目配置](.mcp.json)。
-2. 在本机交互终端执行 `node src/cli.js pair`。Windows 和 macOS 会将配对信息复制到剪贴板。只粘贴到插件的 **AI Bridge** 面板，连接后保持插件打开。
-3. 用 `node src/cli.js doctor` 查看桌面连接状态。让助手先调用 `figma_status` 和 `figma_get_selection`，核对当前窗口和目标画框。
-
-可以先试这条指令。
-
-> 请检查当前选中的画框，概括图层结构，列出缺失字体和体积最大的三张切图。只做预检，不渲染、不导出、不修改设计稿。
-
-`figma_preflight_export` 可估算工作量。确认范围并在面板允许 AI 导出后，`figma_export_design` 每次写入一个完整设计包并返回本地路径。
 
 ## 22 个 MCP 工具
 

@@ -2,45 +2,78 @@
 
 [简体中文](README.zh-CN.md) · [Design package v1](docs/protocol.md) · [Installation and recovery](docs/install-recovery.md) · [MIT license](LICENSE)
 
-Export one `.figdesign.json` file from Figma Desktop with layers, bounds and PNGs. The desktop plugin handles manual handoff on its own. Add the local MCP service for AI-assisted inspection, export planning and reviewed edits.
+**Give your AI agent a local Figma Desktop plugin to read, edit and export designs.** Ask it to inspect a selection, preview copy changes or package a frame with its PNGs. The plugin connects to the agent through a local MCP service. Unity is optional.
+
+| Mini window · check the connection and copy a Page ID | Export · track progress or cancel |
+|:---:|:---:|
+| <img src="docs/images/mini-en.webp" width="320" alt="Connected mini window with a sample page name and Copy Page ID button"> | <img src="docs/images/mini-export-en.webp" width="320" alt="Mini window with PNG count, size, progress and Cancel export button"> |
+
+The released plugin UI shows a simulated page and export. Choose **Mini window** in a file with IDs enabled. **Enable IDs** saves a random identifier in the document and requires edit access. You can skip it to inspect the selection.
+
+## Option 1 · Send the repository link to your agent
+
+Paste this into an agent that can run local commands and configure MCP. You handle the plugin import, pairing and permissions.
+
+```text
+Help me install https://github.com/FRZ5201314/FigmaBridge
+Check for Git, Node.js 20+ and npm. Clone into a permanent folder. Preserve any existing local changes.
+From the repository root, run npm ci --ignore-scripts, node src/cli.js setup and node src/cli.js doctor in order.
+Merge the figmabridge entry from setup into my MCP client. Keep all other settings.
+Give me the absolute path to dist/manifest.json and the pairing steps. Do not read pairing data or access my designs.
+```
+
+Continue with [Connect the plugin](#connect-the-plugin).
+
+## Option 2 · Manual quick start
+
+Install Git, Node.js 20+ and npm. In a directory where you can keep the plugin, run these commands.
+
+```sh
+git clone https://github.com/FRZ5201314/FigmaBridge.git
+cd FigmaBridge
+npm ci --ignore-scripts
+node src/cli.js setup
+node src/cli.js doctor
+```
+
+`setup` builds the plugin and prints an MCP configuration with absolute paths. Merge the `figmabridge` entry into your client settings. Use `node src/cli.js config` to print it again. An offline service in `doctor` is normal before the first connection.
+
+### Connect the plugin
+
+Finish either installation here. Run the commands from the repository root.
+
+1. Restart your MCP client. In Figma Desktop, choose **Plugins → Development → Import plugin from manifest** and select `dist/manifest.json`. If the same plugin ID is already installed, check its path first.
+2. Select a frame you have permission to use, run **FigmaBridge** and expand **AI Bridge**. Run `node src/cli.js pair` in a local interactive terminal. Windows and macOS copy the pairing data automatically. Paste it only into the plugin, connect and keep it open. Never send pairing data to the agent.
+3. Check the connection with `node src/cli.js doctor`. Leave edit and export permissions off and try this read-only request.
+
+> Use `figma_status` and `figma_get_selection` to verify the page and selection. Run `figma_preflight_export` with `fontGroupLimit=20` and `sliceLimit=3`. List missing fonts and the three largest slices. Do not render, export or edit.
+
+- **Edit** — Try “Preview changing the selected button label to ‘Download now’. Stop before applying.” Check the target and changes in the plugin, then authorize one application. The preview expires after 120 seconds.
+- **Export** — Confirm the frames and enable **Allow AI export** separately. `figma_export_design` returns the local path to the `.figdesign.json` file. Turn the permission off when finished.
+- **Data** — The plugin talks to the local service over loopback. Your MCP client may send tool results to a model provider. Check its settings before working with private files.
+
+## How it compares with Figma’s official MCP servers
+
+| Workflow | FigmaBridge | [Official desktop](https://developers.figma.com/docs/figma-mcp-server/local-server-installation/) | [Official remote](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/) |
+| --- | --- | --- | --- |
+| Connect | Pair the Figma Desktop development plugin with a local service. The client uses stdio. | Enable local HTTP in Dev Mode with an eligible Dev or Full seat. | Sign in to Figma and connect to the hosted service. No desktop app required. |
+| Read | Inspect a selection, page or frame. Check layers, missing fonts and slices. | Get design context, metadata and screenshots from a selection or link. | Use a file or layer link for design context, variables and component details. |
+| Edit the canvas | Preview text, new layers or supported layout and style changes. Approve each plan once. | Canvas writes are unavailable. | [Write with `use_figma`](https://developers.figma.com/docs/figma-mcp-server/write-to-canvas/) with a supported client, eligible account and edit access. |
+| Deliver | Share one [v1 package](docs/protocol.md) with a node tree, bounds and PNGs for offline use and revision comparison. | Use context, screenshots and local assets for implementation. | Use design context, assets and available Code Connect mappings. |
+
+Choose FigmaBridge for in-plugin approvals and self-contained design packages. For link-based implementation work, see [Figma’s official tools](https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/).
+
+## Manual export only
 
 **[Download the plugin 0.1.0](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Plugin-v0.1.0.zip)** · [MCP service and source](https://github.com/FRZ5201314/FigmaBridge/releases/download/v0.1.0/FigmaBridge-Source-v0.1.0.zip) · [Release notes](https://github.com/FRZ5201314/FigmaBridge/releases/tag/v0.1.0)
 
-## From selection to package
-
-1. Extract the plugin ZIP to a permanent folder. In **Plugins → Development → Import plugin from manifest**, select `manifest.json`. Keep `code.js` and `ui.html` alongside it.
-2. Select a frame and run **FigmaBridge**. Check the selection and image scale. Choose **Preflight** to see slice counts, the largest image and missing fonts. The size estimate uses uncompressed pixels.
-3. Choose **Export design package**. Manual export works without pairing. Both AI permissions can stay off. Give the complete JSON file to [Figma2Unity 0.8.0](https://github.com/FRZ5201314/Figma2Unity/releases/tag/v0.8.0) or another [v1 reader](docs/protocol.md).
+Extract the plugin ZIP with `code.js` and `ui.html` alongside `manifest.json`. Import that manifest through the Development menu above. Select a frame, run the plugin, check the scale and choose **Preflight**, then **Export design package**. Manual export needs no Node.js or pairing. Give the full JSON file to [Figma2Unity 0.8.1](https://github.com/FRZ5201314/Figma2Unity/releases/tag/v0.8.1) or another v1 reader.
 
 | Select a frame and review settings | Check slices and fonts |
 |:---:|:---:|
 | ![The download frame selected in the offline panel](docs/images/export-en.webp) | ![Preflight flags one text layer with a missing font](docs/images/preflight-en.webp) |
 
 The released plugin UI shows a simulated selection from the [public sample](examples/progress.figdesign.json). The sample has 9 nodes, 7 sliced layers and 8 PNGs, including the slider fill state. To compare a different frame pixel by pixel, include its 1× frame reference at export.
-
-<details>
-<summary>Choose between manual export, the CLI and an AI assistant</summary>
-
-| Goal | What you need | What you get |
-| --- | --- | --- |
-| Inspect a sample or compare two exports | Node.js 20+ and npm | A local report, without opening Figma |
-| Export a frame manually | The built plugin in Figma Desktop | A self-contained JSON file with the node tree, layer bounds and PNGs |
-| Let an AI assistant inspect a design | The plugin, a paired local service and an MCP client | Tools for selection, pages, layers, components, styles and export estimates |
-| Change a design | A connected plugin and approval for the exact operation | Reviewed text edits, new editable layers or supported layout and style changes |
-
-</details>
-
-## Set up the MCP service from source
-
-From the root of the 0.1.0 source tree, run these commands with Node.js 20 or later and npm. You can also extract `FigmaBridge-Source-v0.1.0.zip` and use its project folder.
-
-```sh
-npm ci --ignore-scripts
-node src/cli.js setup
-node src/cli.js doctor
-```
-
-`setup` builds `dist/manifest.json` and prints an MCP configuration with absolute paths. `doctor` checks the build and dependencies. An offline service is normal before pairing.
 
 ### Try a sample without Figma
 
@@ -50,24 +83,6 @@ node examples/inspect.js examples/progress.figdesign.json
 ```
 
 The [progress panel](examples/progress.figdesign.json) has 9 nodes, 7 exported layers and 8 PNGs. Look for the button label, the slider fill and the percentage field. The [reader](examples/inspect.js) shows how to interpret the package without an MCP client.
-
-### Export from a source build
-
-1. In Figma Desktop, open **Plugins → Development → Import plugin from manifest** and select the generated `dist/manifest.json`. If an older development plugin shares the same ID, check its manifest path first.
-2. Open a design you can use, select one frame and run **FigmaBridge**. Check the selection, scale, missing fonts and largest images in the panel.
-3. Choose **Export design package**. Keep the original background for a static render. Use separate background effects only when the consumer supports them. Manual export works without pairing.
-
-### Connect an AI client
-
-1. Copy the configuration printed by `node src/cli.js config` into your MCP client and restart the client. Clients launched from the repository root can also use [the project configuration](.mcp.json).
-2. Run `node src/cli.js pair` in a local interactive terminal. Windows and macOS copy the pairing data to your clipboard. Paste it only into the plugin's **AI Bridge** panel, connect and leave the plugin open.
-3. Check `node src/cli.js doctor` for a connected desktop. Ask the assistant to call `figma_status` and `figma_get_selection` to verify the window and frame.
-
-Try this first request.
-
-> Inspect the selected frame. Summarize its layers, missing fonts and three largest slices. Do not render, export or change the design.
-
-Use `figma_preflight_export` to check fonts and images before rendering. Once you approve the scope and enable AI export in the panel, `figma_export_design` writes one complete package and returns its local path.
 
 ## What the 22 MCP tools cover
 
